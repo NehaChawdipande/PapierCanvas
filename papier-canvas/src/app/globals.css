@@ -122,6 +122,7 @@ button {
 }
 
 .topbar {
+  position: relative;
   z-index: 2;
   height: 66px;
   flex: 0 0 66px;
@@ -188,6 +189,123 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.motivation-player {
+  position: relative;
+  min-width: 0;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 7px;
+  border: 1px solid #eadfd5;
+  border-radius: 8px;
+  background: #fbf6f0;
+  color: #8e5e4a;
+}
+
+.motivation-player-record {
+  flex: 0 0 auto;
+  color: #a46f59;
+}
+
+.motivation-player-record.is-playing {
+  animation: motivation-record-spin 5s linear infinite;
+}
+
+@keyframes motivation-record-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.motivation-player-track {
+  width: 112px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.motivation-player-title {
+  overflow: hidden;
+  color: #51483f;
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.motivation-player-credit {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  overflow: hidden;
+  color: #9a9085;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.motivation-player-credit a {
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+}
+
+.motivation-player-credit a:hover {
+  color: #805c4c;
+  text-decoration: underline;
+}
+
+.motivation-player-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.motivation-player-controls button {
+  width: 25px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #806454;
+  cursor: pointer;
+}
+
+.motivation-player-controls button:hover {
+  background: #f4e9e3;
+}
+
+.motivation-player-controls .motivation-player-play {
+  background: #b87059;
+  color: #fffefa;
+}
+
+.motivation-player-controls .motivation-player-play:hover {
+  background: #a8634e;
+}
+
+.motivation-player-error {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 4;
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 8px;
+  border: 1px solid #e8d1c5;
+  border-radius: 5px;
+  background: #fffefa;
+  color: #8c483d;
+  font-size: 9px;
+  box-shadow: 0 4px 14px #45392a1c;
 }
 
 .page-size-label {
@@ -427,7 +545,7 @@ button {
   border-radius: 6px;
   background: #fbf5ef;
   color: #76594a;
-  font-size: 12px;
+  font-size: 12px !important;
   line-height: 1.5;
 }
 
@@ -1114,6 +1232,23 @@ input:focus-visible {
 
   .topbar-actions {
     gap: 6px;
+  }
+
+  .motivation-player {
+    gap: 4px;
+    padding: 3px 4px;
+  }
+
+  .motivation-player-track {
+    width: 72px;
+  }
+
+  .motivation-player-credit {
+    display: none;
+  }
+
+  .motivation-player-controls button {
+    width: 22px;
   }
 
   .page-size-label {

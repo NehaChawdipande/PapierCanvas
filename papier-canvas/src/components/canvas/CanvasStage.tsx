@@ -29,6 +29,7 @@ import { Circle, Group, Image as KonvaImage, Layer, Line as KonvaLine, Rect, Sta
 import useImage from 'use-image';
 import { useCanvasStore } from '@/store/useCanvasStore';
 import { HAND_DRAWN_ICON_PACKS, type HandDrawnIcon } from '@/components/canvas/handDrawnIcons';
+import MotivationPlayer from '@/components/canvas/MotivationPlayer';
 import {
   CANVAS_DIMENSIONS,
   CanvasElement,
@@ -914,6 +915,7 @@ export default function CanvasStage() {
           <span className="saved-label">Canvas is ready</span>
         </div>
         <div className="topbar-actions">
+          <MotivationPlayer />
           <label className="page-size-label" htmlFor="page-size">Page</label>
           <select
             id="page-size"
