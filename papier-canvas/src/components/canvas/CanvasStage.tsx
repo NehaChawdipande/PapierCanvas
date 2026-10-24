@@ -4,6 +4,7 @@ import {
   ArrowDownToLine,
   ArrowUpToLine,
   CalendarDays,
+  ChevronDown,
   FileImage,
   ImagePlus,
   Lock,
@@ -881,71 +882,108 @@ export default function CanvasStage() {
 
       <div className="editor-body">
         <aside className="tool-sidebar" aria-label="Canvas tools">
-          <div className="sidebar-heading">CREATE</div>
-          <button
-            className={`tool-button${selectionToolActive ? ' tool-active' : ''}`}
-            type="button"
-            onClick={() => setSelectionToolActive(true)}
-            aria-pressed={selectionToolActive}
-            title="Drag across the canvas to select multiple items"
-          >
-            <MousePointer2 size={18} />
-            <span>Select area</span>
-          </button>
-          <button className="tool-button" type="button" onClick={() => imageInputRef.current?.click()}>
-            <ImagePlus size={18} />
-            <span>Add a photo</span>
-            <span className="tool-shortcut">+</span>
-          </button>
-          <input
-            ref={imageInputRef}
-            className="visually-hidden"
-            type="file"
-            accept="image/*"
-            onChange={handleImageUpload}
-            aria-label="Choose an image to add"
-          />
-          <button className="tool-button" type="button" onClick={() => addText('note')}>
-            <FileImage size={18} />
-            <span>Add a note</span>
-          </button>
-          <button className="tool-button" type="button" onClick={() => addText('sticky')}>
-            <StickyNote size={18} />
-            <span>Sticky note</span>
-          </button>
-          <button className="tool-button" type="button" onClick={() => addText('text')}>
-            <Type size={18} />
-            <span>Add a quote</span>
-          </button>
-          <button className="tool-button" type="button" onClick={() => setCalendarDialogOpen(true)}>
-            <CalendarDays size={18} />
-            <span>Add a date</span>
-          </button>
-          <div className="sidebar-rule" />
-          <div className="sidebar-heading">STICKERS</div>
-          <div className="emoji-grid" aria-label="Twemoji stickers">
-            {EMOJIS.map((emoji) => (
+          <details className="sidebar-accordion" open>
+            <summary>
+              <span>Create</span>
+              <ChevronDown size={15} />
+            </summary>
+            <div className="sidebar-accordion-content">
               <button
-                key={emoji}
-                className="emoji-button"
+                className={`tool-button${selectionToolActive ? ' tool-active' : ''}`}
                 type="button"
-                onClick={() => addEmoji(emoji)}
-                aria-label={`Add ${emoji} sticker`}
-                title={`Add ${emoji}`}
+                onClick={() => setSelectionToolActive(true)}
+                aria-pressed={selectionToolActive}
+                title="Drag across the canvas to select multiple items"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="emoji-option-image" src={getTwemojiUrl(emoji)} alt="" />
+                <MousePointer2 size={18} />
+                <span>Select area</span>
               </button>
-            ))}
-          </div>
-          <a
-            className="sticker-attribution"
-            href="https://github.com/twitter/twemoji/blob/master/LICENSE-GRAPHICS"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Sticker artwork by Twemoji
-          </a>
+              <button className="tool-button" type="button" onClick={() => imageInputRef.current?.click()}>
+                <ImagePlus size={18} />
+                <span>Add a photo</span>
+                <span className="tool-shortcut">+</span>
+              </button>
+              <input
+                ref={imageInputRef}
+                className="visually-hidden"
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                aria-label="Choose an image to add"
+              />
+              <button className="tool-button" type="button" onClick={() => addText('note')}>
+                <FileImage size={18} />
+                <span>Add a note</span>
+              </button>
+              <button className="tool-button" type="button" onClick={() => addText('sticky')}>
+                <StickyNote size={18} />
+                <span>Sticky note</span>
+              </button>
+              <button className="tool-button" type="button" onClick={() => addText('text')}>
+                <Type size={18} />
+                <span>Add a quote</span>
+              </button>
+              <button className="tool-button" type="button" onClick={() => setCalendarDialogOpen(true)}>
+                <CalendarDays size={18} />
+                <span>Add a date</span>
+              </button>
+            </div>
+          </details>
+          <details className="sidebar-accordion">
+            <summary>
+              <span>Stickers</span>
+              <ChevronDown size={15} />
+            </summary>
+            <div className="sidebar-accordion-content">
+              <div className="emoji-grid" aria-label="Twemoji stickers">
+                {EMOJIS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    className="emoji-button"
+                    type="button"
+                    onClick={() => addEmoji(emoji)}
+                    aria-label={`Add ${emoji} sticker`}
+                    title={`Add ${emoji}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="emoji-option-image" src={getTwemojiUrl(emoji)} alt="" />
+                  </button>
+                ))}
+              </div>
+              <a
+                className="sticker-attribution"
+                href="https://github.com/twitter/twemoji/blob/master/LICENSE-GRAPHICS"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Sticker artwork by Twemoji
+              </a>
+            </div>
+          </details>
+          <details className="sidebar-accordion">
+            <summary>
+              <span>Washi tape</span>
+              <ChevronDown size={15} />
+            </summary>
+            <div className="sidebar-accordion-content">
+              <div className="tape-options" aria-label="Decorative washi tape">
+                {TAPE_OPTIONS.map((tape) => (
+                  <button
+                    key={tape.style}
+                    className="tape-option"
+                    type="button"
+                    onClick={() => addTape(tape.style, tape.color)}
+                    aria-label={`Add ${tape.label} washi tape`}
+                    title={`Add ${tape.label}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="tape-option-preview" src={getTapeSvg(tape.style, tape.color)} alt="" />
+                    <span>{tape.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </details>
         </aside>
 
         <section className="workspace" aria-label="Vision board workspace">
@@ -1226,24 +1264,6 @@ export default function CanvasStage() {
                 <span className="quick-add-emoji">✨</span>
                 <span><strong>A little sparkle</strong><small>Because your board needs magic</small></span>
               </button>
-              <div className="inspector-separator tape-separator" />
-              <div className="quick-add-title">WASHI TAPE</div>
-              <div className="tape-options" aria-label="Decorative washi tape">
-                {TAPE_OPTIONS.map((tape) => (
-                  <button
-                    key={tape.style}
-                    className="tape-option"
-                    type="button"
-                    onClick={() => addTape(tape.style, tape.color)}
-                    aria-label={`Add ${tape.label} washi tape`}
-                    title={`Add ${tape.label}`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img className="tape-option-preview" src={getTapeSvg(tape.style, tape.color)} alt="" />
-                    <span>{tape.label}</span>
-                  </button>
-                ))}
-              </div>
               {elements.length > 0 && (
                 <button className="clear-button" type="button" onClick={clearCanvas}>
                   <Trash2 size={14} /> Clear the whole canvas

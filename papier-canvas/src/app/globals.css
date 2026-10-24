@@ -184,7 +184,52 @@ button {
   overflow-y: auto;
 }
 
-.sidebar-heading,
+.sidebar-accordion {
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.sidebar-accordion summary {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 7px;
+  color: #81786f;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  list-style: none;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.sidebar-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.sidebar-accordion summary svg {
+  color: #a39b91;
+  transition: transform 150ms ease;
+}
+
+.sidebar-accordion[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.sidebar-accordion summary:focus-visible {
+  outline: 2px solid #bd806b;
+  outline-offset: -2px;
+  border-radius: 5px;
+}
+
+.sidebar-accordion-content {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 10px;
+}
+
 .quick-add-title {
   margin: 0 0 11px 7px;
   color: #a39b91;
@@ -245,7 +290,6 @@ button {
   clip-path: inset(50%);
 }
 
-.sidebar-rule,
 .inspector-rule {
   height: 1px;
   margin: 12px 3px 12px;
@@ -315,10 +359,6 @@ button {
   gap: 5px;
 }
 
-.tape-separator {
-  margin-top: 18px;
-}
-
 .tape-option {
   min-height: 33px;
   display: flex;
@@ -346,10 +386,6 @@ button {
   border-radius: 2px;
   object-fit: fill;
   box-shadow: 0 1px 2px #473b2b20;
-}
-
-.tape-tip {
-  margin-top: 9px;
 }
 
 .workspace {
@@ -986,17 +1022,28 @@ input:focus-visible {
   .tool-sidebar {
     min-height: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
-    padding: 9px 10px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    max-height: 36vh;
+    padding: 4px 10px;
     border-right: 0;
     border-bottom: 1px solid var(--line);
     overflow-x: hidden;
     overflow-y: auto;
   }
 
-  .sidebar-heading,
-  .sidebar-rule,
+  .sidebar-accordion {
+    grid-column: 1 / -1;
+  }
+
+  .sidebar-accordion summary {
+    min-height: 36px;
+  }
+
+  .sidebar-accordion-content {
+    padding-bottom: 7px;
+  }
+
   .sidebar-tip,
   .sticker-attribution {
     display: none;
@@ -1004,9 +1051,9 @@ input:focus-visible {
 
   .tool-button {
     min-height: 39px;
-    justify-content: center;
-    gap: 6px;
-    padding: 0 5px;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0 8px;
     margin: 0;
     font-size: 9px;
   }
@@ -1020,13 +1067,29 @@ input:focus-visible {
   }
 
   .emoji-grid {
-    grid-column: 1 / -1;
     grid-template-columns: repeat(9, minmax(0, 1fr));
     gap: 4px;
   }
 
   .emoji-button {
+    min-width: 0;
     font-size: 18px;
+  }
+
+  .tape-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tape-option {
+    min-width: 0;
+    gap: 5px;
+    font-size: 8px;
+  }
+
+  .tape-option-preview {
+    width: 48px;
+    flex: 0 0 48px;
   }
 
   .inspector.is-active {
