@@ -22,12 +22,7 @@ import {
 import Konva from 'konva';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import type {
-  ChangeEvent,
-  FormEvent,
-  PointerEvent as ReactPointerEvent,
-  WheelEvent as ReactWheelEvent,
-} from 'react';
+import type { ChangeEvent, FormEvent, WheelEvent as ReactWheelEvent } from 'react';
 import { Circle, Group, Image as KonvaImage, Layer, Line as KonvaLine, Rect, Stage, Text as KonvaText, Transformer } from 'react-konva';
 import useImage from 'use-image';
 import { useCanvasStore } from '@/store/useCanvasStore';
@@ -117,166 +112,8 @@ function toLocalDateTimeInput(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function angleDifference(current: number, start: number) {
-  let difference = current - start;
-  if (difference > Math.PI) difference -= Math.PI * 2;
-  if (difference < -Math.PI) difference += Math.PI * 2;
-  return difference;
-}
-
 function isTextElement(element: CanvasElement): element is TextCanvasElement {
   return element.type === 'text' || element.type === 'note' || element.type === 'sticky';
-}
-
-function EmojiSticker({
-  element,
-  selected,
-  selectedIds,
-  scale,
-  onSelect,
-  onChange,
-  onMoveSelection,
-}: {
-  element: Extract<CanvasElement, { type: 'sticker' }>;
-  selected: boolean;
-  selectedIds: string[];
-  scale: number;
-  onSelect: () => void;
-  onChange: (attrs: ElementTransform) => void;
-  onMoveSelection: (ids: string[], dx: number, dy: number) => void;
-}) {
-  const stickerRef = useRef<HTMLDivElement>(null);
-  const gestureRef = useRef<{
-    pointerId: number;
-    mode: 'drag' | 'resize' | 'rotate';
-    startClientX: number;
-    startClientY: number;
-    lastClientX: number;
-    lastClientY: number;
-    startWidth: number;
-    startHeight: number;
-    startRotation: number;
-    startAngle: number;
-    centerClientX: number;
-    centerClientY: number;
-  } | null>(null);
-
-  const startGesture = (
-    event: ReactPointerEvent<HTMLElement>,
-    mode: 'drag' | 'resize' | 'rotate',
-  ) => {
-    event.preventDefault();
-    event.stopPropagation();
-    onSelect();
-    if (element.isLocked) return;
-    const bounds = stickerRef.current?.getBoundingClientRect();
-    const centerClientX = bounds ? bounds.left + bounds.width / 2 : event.clientX;
-    const centerClientY = bounds ? bounds.top + bounds.height / 2 : event.clientY;
-    gestureRef.current = {
-      pointerId: event.pointerId,
-      mode,
-      startClientX: event.clientX,
-      startClientY: event.clientY,
-      lastClientX: event.clientX,
-      lastClientY: event.clientY,
-      startWidth: element.width,
-      startHeight: element.height,
-      startRotation: element.rotation,
-      startAngle: Math.atan2(event.clientY - centerClientY, event.clientX - centerClientX),
-      centerClientX,
-      centerClientY,
-    };
-    stickerRef.current?.setPointerCapture(event.pointerId);
-  };
-
-  const handlePointerMove = (event: ReactPointerEvent<HTMLElement>) => {
-    const gesture = gestureRef.current;
-    if (!gesture || gesture.pointerId !== event.pointerId) return;
-    if (gesture.mode === 'drag') {
-      const dx = (event.clientX - gesture.lastClientX) / scale;
-      const dy = (event.clientY - gesture.lastClientY) / scale;
-      if (selectedIds.length > 1 && selectedIds.includes(element.id)) {
-        onMoveSelection(selectedIds, dx, dy);
-      } else {
-        onChange({ x: element.x + dx, y: element.y + dy });
-      }
-      gesture.lastClientX = event.clientX;
-      gesture.lastClientY = event.clientY;
-    } else if (gesture.mode === 'resize') {
-      onChange({
-        width: Math.max(36, gesture.startWidth + (event.clientX - gesture.startClientX) / scale),
-        height: Math.max(36, gesture.startHeight + (event.clientY - gesture.startClientY) / scale),
-      });
-    } else {
-      const angle = Math.atan2(
-        event.clientY - gesture.centerClientY,
-        event.clientX - gesture.centerClientX,
-      );
-      onChange({
-        rotation: gesture.startRotation + (angleDifference(angle, gesture.startAngle) * 180) / Math.PI,
-      });
-    }
-  };
-
-  const finishGesture = (event: ReactPointerEvent<HTMLElement>) => {
-    const gesture = gestureRef.current;
-    if (!gesture || gesture.pointerId !== event.pointerId) return;
-    gestureRef.current = null;
-  };
-
-  return (
-    <div
-      ref={stickerRef}
-      className={`emoji-sticker${selected ? ' is-selected' : ''}${element.isLocked ? ' is-locked' : ''}`}
-      style={{
-        left: element.x * scale,
-        top: element.y * scale,
-        width: element.width * scale,
-        height: element.height * scale,
-        fontSize: Math.min(element.width, element.height) * 0.78 * scale,
-        transform: `rotate(${element.rotation}deg)`,
-      }}
-      role="group"
-      tabIndex={0}
-      aria-label={`${element.emoji} sticker${element.isLocked ? ', locked' : ''}`}
-      onPointerDown={(event) => startGesture(event, 'drag')}
-      onPointerMove={handlePointerMove}
-      onPointerUp={finishGesture}
-      onPointerCancel={finishGesture}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          onSelect();
-        }
-      }}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        className="twemoji-sticker-image"
-        src={element.src}
-        alt=""
-        draggable={false}
-      />
-      {selected && !element.isLocked && (
-        <button
-          className="sticker-rotate-handle"
-          type="button"
-          aria-label="Rotate sticker"
-          onPointerDown={(event) => startGesture(event, 'rotate')}
-        >
-          <RotateCw size={11} />
-        </button>
-      )}
-      {selected && !element.isLocked && (
-        <button
-          className="sticker-resize-handle"
-          type="button"
-          aria-label="Resize sticker"
-          onPointerDown={(event) => startGesture(event, 'resize')}
-        />
-      )}
-    </div>
-  );
 }
 
 function CanvasItem({
@@ -297,10 +134,12 @@ function CanvasItem({
   const imageSource =
     element.type === 'image'
       ? element.src
-      : element.type === 'tape'
-        ? getTapeSvg(element.tapeStyle, element.color)
-        : '';
-  const [image] = useImage(imageSource);
+      : element.type === 'sticker'
+        ? element.src
+        : element.type === 'tape'
+          ? getTapeSvg(element.tapeStyle, element.color)
+          : '';
+  const [image] = useImage(imageSource, 'anonymous');
   const nodeRef = useRef<Konva.Node>(null);
   const transformerRef = useRef<Konva.Transformer>(null);
 
@@ -339,6 +178,22 @@ function CanvasItem({
   return (
     <>
       {element.type === 'image' && (
+        <KonvaImage
+          ref={(node) => { nodeRef.current = node; }}
+          image={image}
+          x={element.x}
+          y={element.y}
+          width={element.width}
+          height={element.height}
+          rotation={element.rotation}
+          draggable={!element.isLocked}
+          onClick={onSelect}
+          onTap={onSelect}
+          onDragEnd={handleDragEnd}
+          onTransformEnd={handleTransformEnd}
+        />
+      )}
+      {element.type === 'sticker' && (
         <KonvaImage
           ref={(node) => { nodeRef.current = node; }}
           image={image}
@@ -602,7 +457,7 @@ function CanvasItem({
         <Transformer
           ref={transformerRef}
           name="selection-transformer"
-          keepRatio={element.type === 'image' || element.type === 'tape'}
+          keepRatio={element.type === 'image' || element.type === 'sticker' || element.type === 'tape'}
           rotateEnabled={!element.isLocked}
           rotateAnchorOffset={36}
           rotateLineVisible
@@ -954,39 +809,13 @@ export default function CanvasStage() {
     printBoard.style.position = 'relative';
     printBoard.style.width = `${dimension.width}px`;
     printBoard.style.height = `${dimension.height}px`;
-    const printStickerImages: HTMLImageElement[] = [];
     const image = printWindow.document.createElement('img');
     image.alt = 'Printable vision board';
     image.style.width = '100%';
     image.style.height = '100%';
     image.style.display = 'block';
     printBoard.append(image);
-    for (const sticker of sortedElements) {
-      if (sticker.type !== 'sticker') continue;
-      const stickerNode = printWindow.document.createElement('div');
-      Object.assign(stickerNode.style, {
-        position: 'absolute',
-        left: `${sticker.x}px`,
-        top: `${sticker.y}px`,
-        width: `${sticker.width}px`,
-        height: `${sticker.height}px`,
-        transform: `rotate(${sticker.rotation}deg)`,
-        pointerEvents: 'none',
-      });
-      const stickerImage = printWindow.document.createElement('img');
-      stickerImage.src = sticker.src;
-      stickerImage.alt = sticker.emoji;
-      Object.assign(stickerImage.style, {
-        width: '100%',
-        height: '100%',
-        objectFit: 'contain',
-      });
-      printStickerImages.push(stickerImage);
-      stickerNode.append(stickerImage);
-      printBoard.append(stickerNode);
-    }
-    image.onload = async () => {
-      await Promise.all(printStickerImages.map((stickerImage) => stickerImage.decode().catch(() => undefined)));
+    image.onload = () => {
       printWindow.requestAnimationFrame(() => printWindow.print());
     };
     image.onerror = () => {
@@ -1159,7 +988,7 @@ export default function CanvasStage() {
                     />
                   </Layer>
                   <Layer>
-                    {sortedElements.filter((element) => element.type !== 'sticker').map((element) => (
+                    {sortedElements.map((element) => (
                       <CanvasItem
                         key={element.id}
                         element={element}
@@ -1186,28 +1015,6 @@ export default function CanvasStage() {
                     )}
                   </Layer>
                 </Stage>
-              </div>
-              <div
-                className="emoji-sticker-layer"
-                style={{
-                  width: dimension.width * scale,
-                  height: dimension.height * scale,
-                }}
-              >
-                {sortedElements.map((element) =>
-                  element.type === 'sticker' ? (
-                    <EmojiSticker
-                      key={element.id}
-                      element={element}
-                      selected={selectedIds.includes(element.id)}
-                      selectedIds={selectedIds}
-                      scale={scale}
-                      onSelect={() => selectElement(element.id)}
-                      onChange={(attrs) => updateElement(element.id, attrs)}
-                      onMoveSelection={moveElements}
-                    />
-                  ) : null,
-                )}
               </div>
             </div>
             {elements.length === 0 && (
