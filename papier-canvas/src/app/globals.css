@@ -308,6 +308,65 @@ button {
   box-shadow: 0 4px 14px #45392a1c;
 }
 
+.motivation-player-source-popup {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  width: min(245px, calc(100vw - 24px));
+  min-width: 210px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 26px 10px 11px;
+  border: 1px solid #eadfd5;
+  border-radius: 8px;
+  background: #fffefa;
+  color: #62564c;
+  font-size: 10px;
+  line-height: 1.4;
+  box-shadow: 0 5px 18px #45392a24;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.motivation-player-source-popup strong {
+  color: #51483f;
+  font-size: 11px;
+}
+
+.motivation-player-source-popup a {
+  color: #8e5e4a;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.motivation-player-source-popup-hint {
+  color: #82776d;
+  font-size: 9px;
+}
+
+.motivation-player-source-popup-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #82776d;
+  cursor: pointer;
+}
+
+.motivation-player-source-popup-close:hover {
+  background: #f4e9e3;
+}
+
 .page-size-label {
   color: #827c75;
   font-size: 11px;

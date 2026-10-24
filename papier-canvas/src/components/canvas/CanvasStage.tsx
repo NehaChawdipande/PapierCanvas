@@ -575,6 +575,18 @@ export default function CanvasStage() {
   }, []);
 
   useEffect(() => {
+    const area = canvasAreaRef.current;
+    if (!area) return;
+
+    const preventBrowserZoom = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) event.preventDefault();
+    };
+
+    area.addEventListener('wheel', preventBrowserZoom, { passive: false });
+    return () => area.removeEventListener('wheel', preventBrowserZoom);
+  }, []);
+
+  useEffect(() => {
     const anchor = wheelZoomAnchorRef.current;
     const area = canvasAreaRef.current;
     const frame = canvasFrameRef.current;

@@ -1,20 +1,40 @@
 'use client';
 
-import { Disc3, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Disc3, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 const TRACKS = [
-  { title: 'Dreams Become Real', src: '/music/Dreams%20Become%20Real.mp3' },
   { title: 'Dream Culture', src: '/music/Dream%20Culture.mp3' },
+  { title: 'Dreams Become Real', src: '/music/Dreams%20Become%20Real.mp3' },
   { title: 'Mesmerize', src: '/music/Mesmerize.mp3' },
 ];
 
 export default function MotivationPlayer() {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const autoPlayAttempted = useRef(false);
   const [trackIndex, setTrackIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [error, setError] = useState('');
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const [showSourcePopup, setShowSourcePopup] = useState(true);
   const track = TRACKS[trackIndex];
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setShowSourcePopup(false), 7000);
+
+    if (!autoPlayAttempted.current && audioRef.current) {
+      autoPlayAttempted.current = true;
+      audioRef.current.play().catch((reason: unknown) => {
+        if (reason instanceof DOMException && reason.name === 'NotAllowedError') {
+          setAutoplayBlocked(true);
+          return;
+        }
+        setError('Music could not start. Press Play to try again.');
+      });
+    }
+
+    return () => window.clearTimeout(timeout);
+  }, []);
 
   const playTrack = (index: number, shouldPlay: boolean) => {
     const audio = audioRef.current;
@@ -38,6 +58,7 @@ export default function MotivationPlayer() {
     if (!audio) return;
 
     setError('');
+    setAutoplayBlocked(false);
     if (audio.paused) {
       audio.play().catch(() => {
         setIsPlaying(false);
@@ -85,6 +106,34 @@ export default function MotivationPlayer() {
           <SkipForward size={15} />
         </button>
       </div>
+      {showSourcePopup && (
+        <div className="motivation-player-source-popup" role="status">
+          <button
+            className="motivation-player-source-popup-close"
+            type="button"
+            onClick={() => setShowSourcePopup(false)}
+            aria-label="Dismiss music information"
+          >
+            <X size={13} />
+          </button>
+          <strong>Need a little background music?</strong>
+          <span>
+            {autoplayBlocked || !isPlaying
+              ? <>Press the <b>Play</b> button in the player to start a track.</>
+              : 'Enjoy the music! You can pause or skip tracks here.'}
+          </span>
+          <span>
+            Music by{' '}
+            <a href="https://incompetech.com/music/royalty-free/faq.html" target="_blank" rel="noreferrer">
+              Kevin MacLeod (incompetech.com)
+            </a>
+            {' '}·{' '}
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              CC BY 4.0
+            </a>
+          </span>
+        </div>
+      )}
       <audio
         ref={audioRef}
         src={track.src}
