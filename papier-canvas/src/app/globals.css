@@ -228,22 +228,6 @@ button {
   color: #a46f59;
 }
 
-.tool-button.tool-primary {
-  min-height: 42px;
-  margin-bottom: 5px;
-  background: #f4e9e3;
-  color: #865440;
-  font-weight: 600;
-}
-
-.tool-button.tool-primary svg {
-  color: #a46f59;
-}
-
-.tool-button.tool-primary:hover {
-  background: #eedcd3;
-}
-
 .tool-shortcut {
   margin-left: auto;
   color: #ad8876;
@@ -416,9 +400,9 @@ button {
   min-height: 240px;
   flex: 1;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: auto;
   border: 1px solid #e9e4dc;
   border-radius: 10px;
   background-color: #f0ede7;
@@ -430,7 +414,14 @@ button {
   position: relative;
   z-index: 1;
   flex: 0 0 auto;
+  margin: auto;
   box-shadow: 0 11px 35px #45392a1c, 0 2px 6px #45392a16;
+}
+
+.canvas-stage-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 
 .canvas-frame canvas {
@@ -459,7 +450,7 @@ button {
   border: 2px solid transparent;
   border-radius: 8px;
   color: #322e2a;
-  cursor: grab;
+  cursor: move;
   font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
   line-height: 1;
   touch-action: none;
@@ -468,7 +459,7 @@ button {
 }
 
 .emoji-sticker:active {
-  cursor: grabbing;
+  cursor: move;
 }
 
 .emoji-sticker.is-locked {
@@ -503,12 +494,12 @@ button {
   border-radius: 50%;
   background: #2787d8;
   color: white;
-  cursor: grab;
+  cursor: move;
   touch-action: none;
 }
 
 .sticker-rotate-handle:active {
-  cursor: grabbing;
+  cursor: move;
 }
 
 .sticker-resize-handle {
@@ -561,6 +552,52 @@ button {
   gap: 18px;
   color: #a19a91;
   font-size: 9px;
+}
+
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: #766e66;
+}
+
+.zoom-button,
+.zoom-fit-button {
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0 5px;
+  border: 1px solid #e5dfd6;
+  border-radius: 5px;
+  background: #fffefa;
+  color: #766e66;
+  cursor: pointer;
+}
+
+.zoom-fit-button {
+  display: block;
+  padding: 0 7px;
+  font-size: 9px;
+}
+
+.zoom-button:disabled,
+.zoom-fit-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.zoom-slider {
+  width: 76px;
+  height: 16px;
+  margin: 0;
+  accent-color: #b87059;
+}
+
+.zoom-value {
+  min-width: 34px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .footer-key {
@@ -1049,8 +1086,7 @@ input:focus-visible {
     display: none;
   }
 
-  .tool-button,
-  .tool-button.tool-primary {
+  .tool-button {
     min-height: 39px;
     justify-content: center;
     gap: 6px;
@@ -1107,6 +1143,19 @@ input:focus-visible {
   .workspace-footer {
     gap: 9px;
     font-size: 8px;
+  }
+
+  .workspace-footer > span:not(.item-count) {
+    display: none;
+  }
+
+  .zoom-controls {
+    gap: 3px;
+    margin-left: 0;
+  }
+
+  .zoom-slider {
+    width: 60px;
   }
 }
 

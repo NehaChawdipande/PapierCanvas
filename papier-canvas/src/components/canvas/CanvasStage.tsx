@@ -16,12 +16,19 @@ import {
   Trash2,
   Type,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import Konva from 'konva';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import type { ChangeEvent, FormEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { Group, Image as KonvaImage, Layer, Line as KonvaLine, Rect, Stage, Text as KonvaText, Transformer } from 'react-konva';
+import type {
+  ChangeEvent,
+  FormEvent,
+  PointerEvent as ReactPointerEvent,
+  WheelEvent as ReactWheelEvent,
+} from 'react';
+import { Circle, Group, Image as KonvaImage, Layer, Line as KonvaLine, Rect, Stage, Text as KonvaText, Transformer } from 'react-konva';
 import useImage from 'use-image';
 import { useCanvasStore } from '@/store/useCanvasStore';
 import {
@@ -462,22 +469,67 @@ function CanvasItem({
             height={element.height}
             fill={element.fill}
             cornerRadius={4}
+            stroke="#ffffff"
+            strokeWidth={1}
             shadowColor="#534b3d"
             shadowBlur={8}
-            shadowOpacity={0.12}
-            shadowOffsetY={3}
+            shadowOpacity={0.16}
+            shadowOffsetY={4}
+          />
+          <Rect
+            x={5}
+            y={5}
+            width={element.width - 10}
+            height={element.height - 10}
+            cornerRadius={2}
+            stroke="#ffffff"
+            strokeWidth={1}
+            opacity={0.55}
+            listening={false}
+          />
+          <Circle
+            x={element.width / 2}
+            y={11}
+            radius={5}
+            fill="#b87059"
+            shadowColor="#534b3d"
+            shadowBlur={2}
+            shadowOpacity={0.2}
+            shadowOffsetY={1}
+            listening={false}
+          />
+          <Circle
+            x={element.width / 2 - 1.5}
+            y={9.5}
+            radius={1.5}
+            fill="#fffefa"
+            opacity={0.8}
+            listening={false}
           />
           <KonvaText
             x={16}
-            y={16}
+            y={25}
             width={element.width - 32}
-            height={element.height - 32}
+            height={element.height - 41}
             text={element.text}
             fontSize={element.fontSize}
             fontFamily={element.fontFamily}
             fill="#51483d"
             lineHeight={1.3}
             wrap="word"
+          />
+          <KonvaLine
+            points={[
+              element.width - 22, element.height,
+              element.width, element.height - 22,
+              element.width, element.height,
+            ]}
+            closed
+            fill="#ffffff"
+            opacity={0.38}
+            stroke="#ffffff"
+            strokeWidth={1}
+            listening={false}
           />
         </Group>
       )}
@@ -609,10 +661,19 @@ export default function CanvasStage() {
   const sendToBack = useCanvasStore((state) => state.sendToBack);
   const dimension = CANVAS_DIMENSIONS[preset];
   const canvasAreaRef = useRef<HTMLDivElement>(null);
+  const canvasFrameRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const marqueeStartRef = useRef<{ x: number; y: number } | null>(null);
-  const [scale, setScale] = useState(1);
+  const wheelZoomAnchorRef = useRef<{
+    pointerX: number;
+    pointerY: number;
+    canvasX: number;
+    canvasY: number;
+  } | null>(null);
+  const [fitScale, setFitScale] = useState(1);
+  const [zoom, setZoom] = useState(1);
+  const scale = fitScale * zoom;
   const [notice, setNotice] = useState('');
   const [selectionToolActive, setSelectionToolActive] = useState(true);
   const [marquee, setMarquee] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
@@ -633,15 +694,53 @@ export default function CanvasStage() {
     const container = canvasAreaRef.current;
     if (!container) return;
     const resize = () => {
-      const availableWidth = Math.max(1, container.clientWidth - 48);
-      const availableHeight = Math.max(1, container.clientHeight - 90);
-      setScale(Math.min(1, availableWidth / dimension.width, availableHeight / dimension.height));
+      const bounds = container.getBoundingClientRect();
+      const availableWidth = Math.max(1, bounds.width - 48);
+      const availableHeight = Math.max(1, bounds.height - 90);
+      setFitScale(Math.min(1, availableWidth / dimension.width, availableHeight / dimension.height));
     };
     const observer = new ResizeObserver(resize);
     observer.observe(container);
     resize();
     return () => observer.disconnect();
   }, [dimension.height, dimension.width]);
+
+  useEffect(() => {
+    const anchor = wheelZoomAnchorRef.current;
+    const area = canvasAreaRef.current;
+    const frame = canvasFrameRef.current;
+    if (!anchor || !area || !frame) return;
+
+    wheelZoomAnchorRef.current = null;
+    const frameRect = frame.getBoundingClientRect();
+    const areaRect = area.getBoundingClientRect();
+    area.scrollLeft =
+      frameRect.left - areaRect.left - area.clientLeft + area.scrollLeft + anchor.canvasX * scale - anchor.pointerX;
+    area.scrollTop =
+      frameRect.top - areaRect.top - area.clientTop + area.scrollTop + anchor.canvasY * scale - anchor.pointerY;
+  }, [scale]);
+
+  const handleCanvasWheel = (event: ReactWheelEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const area = canvasAreaRef.current;
+    const frame = canvasFrameRef.current;
+    if (!area || !frame || scale <= 0) return;
+
+    const areaRect = area.getBoundingClientRect();
+    const frameRect = frame.getBoundingClientRect();
+    const pointerX = event.clientX - areaRect.left - area.clientLeft;
+    const pointerY = event.clientY - areaRect.top - area.clientTop;
+    const nextZoom = Math.min(5, Math.max(0.25, zoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1)));
+    if (nextZoom === zoom) return;
+
+    wheelZoomAnchorRef.current = {
+      pointerX,
+      pointerY,
+      canvasX: (event.clientX - frameRect.left) / scale,
+      canvasY: (event.clientY - frameRect.top) / scale,
+    };
+    setZoom(nextZoom);
+  };
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -964,7 +1063,7 @@ export default function CanvasStage() {
             <MousePointer2 size={18} />
             <span>Select area</span>
           </button>
-          <button className="tool-button tool-primary" type="button" onClick={() => imageInputRef.current?.click()}>
+          <button className="tool-button" type="button" onClick={() => imageInputRef.current?.click()}>
             <ImagePlus size={18} />
             <span>Add a photo</span>
             <span className="tool-shortcut">+</span>
@@ -1030,61 +1129,64 @@ export default function CanvasStage() {
               {dimension.width} × {dimension.height} px
             </div>
           </div>
-          <div className="canvas-area" ref={canvasAreaRef}>
+          <div className="canvas-area" ref={canvasAreaRef} onWheel={handleCanvasWheel}>
             <div
+              ref={canvasFrameRef}
               className={`canvas-frame${selectionToolActive ? ' selection-tool-active' : ''}`}
               style={{ width: dimension.width * scale, height: dimension.height * scale }}
             >
-              <Stage
-                ref={stageRef}
-                width={dimension.width}
-                height={dimension.height}
-                style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}
-                onMouseDown={handleStagePointerDown}
-                onMouseMove={handleStagePointerMove}
-                onMouseUp={handleStagePointerUp}
-                onTouchStart={handleStagePointerDown}
-                onTouchMove={handleStagePointerMove}
-                onTouchEnd={handleStagePointerUp}
-              >
-                <Layer>
-                  <Rect
-                    name="bg-paper"
-                    x={0}
-                    y={0}
-                    width={dimension.width}
-                    height={dimension.height}
-                    fill={PAPER_COLOR}
-                  />
-                </Layer>
-                <Layer>
-                  {sortedElements.filter((element) => element.type !== 'sticker').map((element) => (
-                    <CanvasItem
-                      key={element.id}
-                      element={element}
-                      selected={selectedIds.includes(element.id)}
-                      selectedIds={selectedIds}
-                      onSelect={() => selectElement(element.id)}
-                      onChange={(attrs) => updateElement(element.id, attrs)}
-                      onMoveSelection={moveElements}
-                    />
-                  ))}
-                  {marquee && (
+              <div className="canvas-stage-viewport">
+                <Stage
+                  ref={stageRef}
+                  width={dimension.width}
+                  height={dimension.height}
+                  style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}
+                  onMouseDown={handleStagePointerDown}
+                  onMouseMove={handleStagePointerMove}
+                  onMouseUp={handleStagePointerUp}
+                  onTouchStart={handleStagePointerDown}
+                  onTouchMove={handleStagePointerMove}
+                  onTouchEnd={handleStagePointerUp}
+                >
+                  <Layer>
                     <Rect
-                      name="selection-marquee"
-                      x={marquee.x}
-                      y={marquee.y}
-                      width={marquee.width}
-                      height={marquee.height}
-                      fill="#78bafa30"
-                      stroke="#2787d8"
-                      strokeWidth={1}
-                      dash={[5, 4]}
-                      listening={false}
+                      name="bg-paper"
+                      x={0}
+                      y={0}
+                      width={dimension.width}
+                      height={dimension.height}
+                      fill={PAPER_COLOR}
                     />
-                  )}
-                </Layer>
-              </Stage>
+                  </Layer>
+                  <Layer>
+                    {sortedElements.filter((element) => element.type !== 'sticker').map((element) => (
+                      <CanvasItem
+                        key={element.id}
+                        element={element}
+                        selected={selectedIds.includes(element.id)}
+                        selectedIds={selectedIds}
+                        onSelect={() => selectElement(element.id)}
+                        onChange={(attrs) => updateElement(element.id, attrs)}
+                        onMoveSelection={moveElements}
+                      />
+                    ))}
+                    {marquee && (
+                      <Rect
+                        name="selection-marquee"
+                        x={marquee.x}
+                        y={marquee.y}
+                        width={marquee.width}
+                        height={marquee.height}
+                        fill="#78bafa30"
+                        stroke="#2787d8"
+                        strokeWidth={1}
+                        dash={[5, 4]}
+                        listening={false}
+                      />
+                    )}
+                  </Layer>
+                </Stage>
+              </div>
               <div
                 className="emoji-sticker-layer"
                 style={{
@@ -1120,6 +1222,48 @@ export default function CanvasStage() {
             <span><span className="footer-key">Click</span> an item to edit</span>
             <span><span className="footer-key">Drag</span> to move</span>
             <span><span className="footer-key">Delete</span> to remove</span>
+            <div className="zoom-controls" aria-label="Canvas zoom controls">
+              <button
+                className="zoom-button"
+                type="button"
+                onClick={() => setZoom((current) => Math.max(0.25, current / 1.2))}
+                aria-label="Zoom out"
+                title="Zoom out"
+                disabled={zoom <= 0.25}
+              >
+                <ZoomOut size={14} />
+              </button>
+              <input
+                className="zoom-slider"
+                type="range"
+                min="25"
+                max="500"
+                step="25"
+                value={Math.round(zoom * 100)}
+                onChange={(event) => setZoom(Number(event.currentTarget.value) / 100)}
+                aria-label="Canvas zoom"
+              />
+              <span className="zoom-value">{Math.round(zoom * 100)}%</span>
+              <button
+                className="zoom-button"
+                type="button"
+                onClick={() => setZoom((current) => Math.min(5, current * 1.2))}
+                aria-label="Zoom in"
+                title="Zoom in"
+                disabled={zoom >= 5}
+              >
+                <ZoomIn size={14} />
+              </button>
+              <button
+                className="zoom-fit-button"
+                type="button"
+                onClick={() => setZoom(1)}
+                disabled={zoom === 1}
+                title="Fit canvas to workspace"
+              >
+                Fit
+              </button>
+            </div>
             <span className="item-count">{elements.length} {elements.length === 1 ? 'element' : 'elements'}</span>
           </div>
           {notice && (
@@ -1136,7 +1280,7 @@ export default function CanvasStage() {
               <div className="inspector-heading">
                 <div>
                   <p className="eyebrow">SELECTED ITEM</p>
-                  <h2>{selectedIds.length > 1 ? `${selectedIds.length} items selected` : selectedElement.type === 'calendar' ? 'Date reminder' : selectedElement.type === 'sticky' ? 'Sticky note' : selectedElement.type === 'sticker' ? 'Emoji sticker' : selectedElement.type === 'image' ? 'Photo' : selectedElement.type === 'note' ? 'Note' : 'Text'}</h2>
+                  <h2>{selectedIds.length > 1 ? `${selectedIds.length} items selected` : selectedElement.type === 'calendar' ? 'Date reminder' : selectedElement.type === 'sticky' ? 'Sticky note' : selectedElement.type === 'sticker' ? 'Emoji sticker' : selectedElement.type === 'image' ? 'Photo' : selectedElement.type === 'note' ? 'Note' : selectedElement.type === 'tape' ? 'Washi tape' : 'Text'}</h2>
                 </div>
                 <button className="icon-button" type="button" onClick={() => selectElement(null)} aria-label="Close settings">
                   <X size={17} />
