@@ -26,6 +26,7 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 - Print-ready postcard presets include 4 × 6 in and 5 × 7 in, in portrait and landscape, rendered at 300 DPI.
 - Add a date card and use **Add to Google Calendar** in its settings to open a prefilled Google Calendar event. The event is not saved until confirmed in Google Calendar.
 - Emoji stickers use Twemoji SVG artwork from the jsDelivr CDN. The artwork is licensed under [CC BY 4.0](https://github.com/twitter/twemoji/blob/master/LICENSE-GRAPHICS); attribution is shown in the sticker sidebar. An internet connection is needed to load the artwork.
+- The **Hand-drawn icons** accordion uses PNG assets from `public/coffee-icons` and `public/slow-home-icon-art`; add new artwork to the corresponding list in `src/components/canvas/handDrawnIcons.ts`. The picker requires visible credit, **“Artwork by Neha Chawdipande,”** for personal-project use and prohibits redistribution or commercial use without written permission. Because files in `public` are directly accessible, this notice communicates the terms but does not technically prevent downloading or unauthorized use.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 

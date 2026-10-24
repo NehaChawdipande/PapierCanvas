@@ -27,6 +27,7 @@ import type { ChangeEvent, FormEvent, WheelEvent as ReactWheelEvent } from 'reac
 import { Circle, Group, Image as KonvaImage, Layer, Line as KonvaLine, Rect, Stage, Text as KonvaText, Transformer } from 'react-konva';
 import useImage from 'use-image';
 import { useCanvasStore } from '@/store/useCanvasStore';
+import { HAND_DRAWN_ICON_PACKS, type HandDrawnIcon } from '@/components/canvas/handDrawnIcons';
 import {
   CANVAS_DIMENSIONS,
   CanvasElement,
@@ -684,20 +685,34 @@ export default function CanvasStage() {
     );
   };
 
-  const addEmoji = (emoji: string) => {
+  const addSticker = (label: string, src: string, width = 76, height = 76) => {
     const stagger = (elements.length % 6) * 22;
     addElement({
       type: 'sticker',
-      emoji,
-      src: getTwemojiUrl(emoji),
-      x: dimension.width / 2 - 38 + stagger,
-      y: dimension.height / 2 - 38 + stagger,
-      width: 76,
-      height: 76,
+      label,
+      src,
+      x: dimension.width / 2 - width / 2 + stagger,
+      y: dimension.height / 2 - height / 2 + stagger,
+      width,
+      height,
       rotation: 0,
     });
   };
 
+  const addEmoji = (emoji: string) => addSticker(emoji, getTwemojiUrl(emoji));
+
+  const addHandDrawnIcon = (icon: HandDrawnIcon) => {
+    const image = new window.Image();
+    image.onload = () => {
+      const maxDimension = 120;
+      const ratio = image.naturalWidth / image.naturalHeight;
+      const width = ratio >= 1 ? maxDimension : maxDimension * ratio;
+      const height = ratio >= 1 ? maxDimension / ratio : maxDimension;
+      addSticker(icon.name, icon.src, width, height);
+    };
+    image.onerror = () => setNotice(`Could not load the ${icon.name} icon. Try again.`);
+    image.src = icon.src;
+  };
   const addTape = (style: TapeStyle, color: string) => {
     const stagger = (elements.length % 5) * 14;
     addElement({
@@ -962,6 +977,39 @@ export default function CanvasStage() {
           </details>
           <details className="sidebar-accordion">
             <summary>
+              <span>Hand-drawn icons</span>
+              <ChevronDown size={15} />
+            </summary>
+            <div className="sidebar-accordion-content">
+              <p className="icon-artwork-notice">
+                © Neha Chawdipande. Personal-project use requires visible credit:
+                {' '}“Artwork by Neha Chawdipande.” Do not redistribute these files or use them
+                commercially without prior written permission. Unauthorized use may result in legal action.
+              </p>
+              {HAND_DRAWN_ICON_PACKS.map((pack) => (
+                <section className="hand-drawn-pack" key={pack.name} aria-label={pack.name}>
+                  <h3>{pack.name}</h3>
+                  <div className="hand-drawn-icon-grid">
+                    {pack.icons.map((icon) => (
+                      <button
+                        className="hand-drawn-icon-button"
+                        key={icon.src}
+                        type="button"
+                        onClick={() => addHandDrawnIcon(icon)}
+                        aria-label={`Add ${icon.name} hand-drawn icon`}
+                        title={icon.name}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={icon.src} alt="" loading="lazy" />
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </details>
+          <details className="sidebar-accordion">
+            <summary>
               <span>Washi tape</span>
               <ChevronDown size={15} />
             </summary>
@@ -1125,7 +1173,7 @@ export default function CanvasStage() {
               <div className="inspector-heading">
                 <div>
                   <p className="eyebrow">SELECTED ITEM</p>
-                  <h2>{selectedIds.length > 1 ? `${selectedIds.length} items selected` : selectedElement.type === 'calendar' ? 'Date reminder' : selectedElement.type === 'sticky' ? 'Sticky note' : selectedElement.type === 'sticker' ? 'Emoji sticker' : selectedElement.type === 'image' ? 'Photo' : selectedElement.type === 'note' ? 'Note' : selectedElement.type === 'tape' ? 'Washi tape' : 'Text'}</h2>
+                  <h2>{selectedIds.length > 1 ? `${selectedIds.length} items selected` : selectedElement.type === 'calendar' ? 'Date reminder' : selectedElement.type === 'sticky' ? 'Sticky note' : selectedElement.type === 'sticker' ? selectedElement.src.startsWith('/') ? 'Hand-drawn icon' : 'Emoji sticker' : selectedElement.type === 'image' ? 'Photo' : selectedElement.type === 'note' ? 'Note' : selectedElement.type === 'tape' ? 'Washi tape' : 'Text'}</h2>
                 </div>
                 <button className="icon-button" type="button" onClick={() => selectElement(null)} aria-label="Close settings">
                   <X size={17} />
@@ -1199,7 +1247,11 @@ export default function CanvasStage() {
                 <p className="inspector-copy">Your photo is ready to move, resize, and rotate on the page.</p>
               )}
               {selectedElement.type === 'sticker' && (
-                <p className="inspector-copy">A little reminder to keep dreaming. Drag it anywhere on your board.</p>
+                <p className="inspector-copy">
+                  {selectedElement.src.startsWith('/')
+                    ? 'Hand-drawn artwork © Neha Chawdipande. Credit “Artwork by Neha Chawdipande” when using it in a personal project.'
+                    : 'A little reminder to keep dreaming. Drag it anywhere on your board.'}
+                </p>
               )}
               {selectedElement.type === 'calendar' && (
                 <>

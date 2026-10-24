@@ -353,6 +353,63 @@ button {
   text-decoration: underline;
 }
 
+.icon-artwork-notice {
+  margin: 0 4px 12px;
+  padding: 9px;
+  border: 1px solid #ead9cd;
+  border-radius: 6px;
+  background: #fbf5ef;
+  color: #76594a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.hand-drawn-pack + .hand-drawn-pack {
+  margin-top: 12px;
+}
+
+.hand-drawn-pack h3 {
+  margin: 0 0 7px 4px;
+  color: #9b8b7d;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.hand-drawn-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.hand-drawn-icon-button {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: #faf8f4;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+}
+
+.hand-drawn-icon-button:hover {
+  transform: translateY(-2px);
+  border-color: #eee4d9;
+  background: #f4e9e3;
+}
+
+.hand-drawn-icon-button img {
+  display: block;
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
 .tape-options {
   display: flex;
   flex-direction: column;
@@ -1074,6 +1131,10 @@ input:focus-visible {
   .emoji-button {
     min-width: 0;
     font-size: 18px;
+  }
+
+  .hand-drawn-icon-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 
   .tape-options {

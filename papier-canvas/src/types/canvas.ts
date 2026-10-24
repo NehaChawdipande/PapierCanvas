@@ -17,7 +17,7 @@ export interface ImageElement extends BaseElement {
 
 export interface StickerElement extends BaseElement {
   type: 'sticker';
-  emoji: string;
+  label: string;
   src: string;
 }
 
