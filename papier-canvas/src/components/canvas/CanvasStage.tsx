@@ -5,6 +5,7 @@ import {
   ArrowUpToLine,
   CalendarDays,
   ChevronDown,
+  Monitor,
   FileImage,
   ImagePlus,
   Lock,
@@ -531,6 +532,8 @@ export default function CanvasStage() {
   const [fitScale, setFitScale] = useState(1);
   const [zoom, setZoom] = useState(1);
   const scale = fitScale * zoom;
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [mobileNoticeDismissed, setMobileNoticeDismissed] = useState(false);
   const [notice, setNotice] = useState('');
   const [selectionToolActive, setSelectionToolActive] = useState(true);
   const [marquee, setMarquee] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
@@ -561,6 +564,14 @@ export default function CanvasStage() {
     resize();
     return () => observer.disconnect();
   }, [dimension.height, dimension.width]);
+
+  useEffect(() => {
+    const mobileViewport = window.matchMedia('(max-width: 680px)');
+    const updateViewport = () => setIsMobileViewport(mobileViewport.matches);
+    updateViewport();
+    mobileViewport.addEventListener('change', updateViewport);
+    return () => mobileViewport.removeEventListener('change', updateViewport);
+  }, []);
 
   useEffect(() => {
     const anchor = wheelZoomAnchorRef.current;
@@ -866,6 +877,32 @@ export default function CanvasStage() {
 
   return (
     <main className="editor-shell">
+      {isMobileViewport && !mobileNoticeDismissed && (
+        <div className="mobile-experience-backdrop">
+          <section
+            className="mobile-experience-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-experience-title"
+          >
+            <div className="mobile-experience-icon"><Monitor size={22} /></div>
+            <p className="eyebrow">A NOTE ABOUT YOUR CANVAS</p>
+            <h2 id="mobile-experience-title">Best on a bigger screen</h2>
+            <p>
+              Papier Canvas is designed for a desktop or laptop, where you have more room to
+              arrange and edit your board. You can continue on this device, but the experience
+              may feel a little cramped.
+            </p>
+            <button
+              className="mobile-experience-continue"
+              type="button"
+              onClick={() => setMobileNoticeDismissed(true)}
+            >
+              Continue on this device
+            </button>
+          </section>
+        </div>
+      )}
       <header className="topbar">
         <Link className="brand" href="/" aria-label="Papier Canvas home">
           <span className="brand-mark">p.</span>

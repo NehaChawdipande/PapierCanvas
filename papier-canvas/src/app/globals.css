@@ -54,6 +54,73 @@ button {
   background: var(--canvas-bg);
 }
 
+.mobile-experience-backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #29231f70;
+  backdrop-filter: blur(4px);
+}
+
+.mobile-experience-dialog {
+  width: min(100%, 390px);
+  padding: 26px 23px 22px;
+  border: 1px solid #eee7de;
+  border-radius: 14px;
+  background: #fffefa;
+  box-shadow: 0 20px 70px #241d1740;
+  text-align: center;
+}
+
+.mobile-experience-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 15px;
+  border-radius: 13px;
+  background: #f4e9e3;
+  color: #a46f59;
+}
+
+.mobile-experience-dialog .eyebrow {
+  margin: 0 0 8px;
+}
+
+.mobile-experience-dialog h2 {
+  margin: 0;
+  color: #443d37;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 23px;
+  font-weight: 400;
+}
+
+.mobile-experience-dialog p:not(.eyebrow) {
+  margin: 11px 0 20px;
+  color: #81786f;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.mobile-experience-continue {
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  border-radius: 7px;
+  background: #b87059;
+  color: #fffefa;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mobile-experience-continue:hover {
+  background: #a8634e;
+}
+
 .topbar {
   z-index: 2;
   height: 66px;
