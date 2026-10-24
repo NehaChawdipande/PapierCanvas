@@ -21,6 +21,7 @@ export default function MotivationPlayer() {
 
   useEffect(() => {
     const timeout = window.setTimeout(() => setShowSourcePopup(false), 7000);
+    if (audioRef.current) audioRef.current.volume = 0.25;
 
     if (!autoPlayAttempted.current && audioRef.current) {
       autoPlayAttempted.current = true;

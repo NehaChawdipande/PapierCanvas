@@ -6,12 +6,12 @@ import {
   CalendarDays,
   ChevronDown,
   Monitor,
+  Download,
   FileImage,
   ImagePlus,
   Lock,
   LockKeyholeOpen,
   MousePointer2,
-  Printer,
   RotateCw,
   Sparkles,
   StickyNote,
@@ -26,6 +26,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent, WheelEvent as ReactWheelEvent } from 'react';
 import { Circle, Group, Image as KonvaImage, Layer, Line as KonvaLine, Rect, Stage, Text as KonvaText, Transformer } from 'react-konva';
+import { jsPDF } from 'jspdf';
 import useImage from 'use-image';
 import { useCanvasStore } from '@/store/useCanvasStore';
 import { HAND_DRAWN_ICON_PACKS, type HandDrawnIcon } from '@/components/canvas/handDrawnIcons';
@@ -834,55 +835,42 @@ export default function CanvasStage() {
     }
   };
 
-  const handlePrint = () => {
+  const handleDownloadPdf = () => {
     const stage = stageRef.current;
     if (!stage) {
-      setNotice('The canvas is still loading. Try printing again in a moment.');
+      setNotice('The canvas is still loading. Try downloading again in a moment.');
       return;
     }
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      setNotice('Allow pop-ups for this site to print your canvas.');
-      return;
-    }
-    const printBoard = printWindow.document.createElement('div');
-    printBoard.style.position = 'relative';
-    printBoard.style.width = `${dimension.width}px`;
-    printBoard.style.height = `${dimension.height}px`;
-    const image = printWindow.document.createElement('img');
-    image.alt = 'Printable vision board';
-    image.style.width = '100%';
-    image.style.height = '100%';
-    image.style.display = 'block';
-    printBoard.append(image);
-    image.onload = () => {
-      printWindow.requestAnimationFrame(() => printWindow.print());
-    };
-    image.onerror = () => {
-      printWindow.close();
-      setNotice('Could not prepare the canvas for printing.');
-    };
-    const style = printWindow.document.createElement('style');
-    const pageWidth = dimension.printWidthIn ? `${dimension.printWidthIn}in` : `${dimension.width}px`;
-    const pageHeight = dimension.printHeightIn ? `${dimension.printHeightIn}in` : `${dimension.height}px`;
-    style.textContent = `@page { size: ${pageWidth} ${pageHeight}; margin: 0; } html, body { margin: 0; padding: 0; width: ${pageWidth}; height: ${pageHeight}; overflow: hidden; }`;
-    printWindow.document.head.append(style);
-    printWindow.document.body.replaceChildren(printBoard);
     const selectionTransformers = stage.find('.selection-transformer');
     try {
       selectionTransformers.forEach((transformer) => transformer.hide());
-      image.src = stage.toDataURL({
+      stage.batchDraw();
+      const imageData = stage.toDataURL({
         pixelRatio: dimension.printWidthIn ? 1 : 3,
         mimeType: 'image/png',
       });
+      const pageWidthMm = dimension.printWidthIn
+        ? dimension.printWidthIn * 25.4
+        : (dimension.width * 25.4) / 96;
+      const pageHeightMm = dimension.printHeightIn
+        ? dimension.printHeightIn * 25.4
+        : (dimension.height * 25.4) / 96;
+      const pdf = new jsPDF({
+        orientation: dimension.width > dimension.height ? 'landscape' : 'portrait',
+        unit: 'mm',
+        format: [pageWidthMm, pageHeightMm],
+        compress: true,
+      });
+      pdf.addImage(imageData, 'PNG', 0, 0, pageWidthMm, pageHeightMm);
+      const fileName = `Papier-Canvas-${dimension.label.replace(/[^a-z0-9]+/gi, '-')}.pdf`;
+      pdf.save(fileName);
       selectionTransformers.forEach((transformer) => transformer.show());
       stage.batchDraw();
-      setNotice('');
-    } catch {
+      setNotice('Your PDF download has started.');
+    } catch (error) {
       selectionTransformers.forEach((transformer) => transformer.show());
       stage.batchDraw();
-      printWindow.close();
-      setNotice('Could not prepare the canvas for printing.');
+      setNotice(error instanceof Error ? `Could not create the PDF: ${error.message}` : 'Could not create the PDF.');
     }
   };
 
@@ -939,9 +927,9 @@ export default function CanvasStage() {
               <option key={key} value={key}>{value.label}</option>
             ))}
           </select>
-          <button className="print-button" type="button" onClick={handlePrint}>
-            <Printer size={16} />
-            <span>Print board</span>
+          <button className="print-button" type="button" onClick={handleDownloadPdf}>
+            <Download size={16} />
+            <span>Download PDF</span>
           </button>
         </div>
       </header>
