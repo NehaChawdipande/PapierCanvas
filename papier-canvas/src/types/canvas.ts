@@ -27,6 +27,7 @@ export interface TapeElement extends BaseElement {
   type: 'tape';
   tapeStyle: TapeStyle;
   color: string;
+  opacity: number;
 }
 
 export interface TextAttributes {
@@ -71,7 +72,7 @@ export type NewCanvasElement<T extends CanvasElement = CanvasElement> = T extend
   : never;
 export type ElementTransform = Partial<
   Pick<BaseElement, 'x' | 'y' | 'width' | 'height' | 'rotation' | 'isLocked'>
->;
+> & Partial<Pick<TapeElement, 'opacity'>>;
 
 export type PresetDimension =
   | 'A4_PORTRAIT'

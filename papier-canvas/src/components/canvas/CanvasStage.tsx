@@ -348,13 +348,17 @@ function CanvasItem({
         />
       )}
       {element.type === 'tape' && (
-        <KonvaImage
+        <Rect
           ref={(node) => { nodeRef.current = node; }}
-          image={image}
           x={element.x}
           y={element.y}
           width={element.width}
           height={element.height}
+          fillPatternImage={image}
+          fillPatternRepeat="repeat"
+          fillPatternScaleX={1}
+          fillPatternScaleY={1}
+          opacity={element.opacity}
           rotation={element.rotation}
           draggable={!element.isLocked}
           onClick={onSelect}
@@ -574,10 +578,10 @@ function createBaseElement(
   const base = {
     x,
     y,
-    width: type === 'text' ? 270 : 230,
-    height: type === 'text' ? 100 : 190,
+    width: type === 'text' ? 270 : type === 'note' ? 250 : 230,
+    height: type === 'text' ? 100 : type === 'note' ? 200 : 190,
     rotation: 0,
-    fontSize: type === 'text' ? 28 : 19,
+    fontSize: type === 'text' ? 28 : type === 'note' ? 16 : 19,
     fontFamily: type === 'text' ? 'Georgia, serif' : 'Arial, sans-serif',
     text,
     fill,
@@ -745,11 +749,12 @@ export default function CanvasStage() {
       type: 'tape',
       tapeStyle: style,
       color,
-      x: Math.max(0, dimension.width / 2 - 105 + stagger),
-      y: Math.max(0, dimension.height / 2 - 24 + stagger),
-      width: 210,
-      height: 48,
+      x: Math.max(0, dimension.width / 2 - 70 + stagger),
+      y: Math.max(0, dimension.height / 2 - 14 + stagger),
+      width: 140,
+      height: 28,
       rotation: -4,
+      opacity: 0.72,
     });
   };
 
@@ -1005,10 +1010,6 @@ export default function CanvasStage() {
               </button>
             ))}
           </div>
-          <div className="sidebar-tip">
-            <Sparkles size={15} />
-            <span>Twemoji artwork · CC BY 4.0</span>
-          </div>
           <a
             className="sticker-attribution"
             href="https://github.com/twitter/twemoji/blob/master/LICENSE-GRAPHICS"
@@ -1017,27 +1018,6 @@ export default function CanvasStage() {
           >
             Sticker artwork by Twemoji
           </a>
-          <div className="sidebar-rule" />
-          <div className="sidebar-heading">WASHI TAPE</div>
-          <div className="tape-options" aria-label="Decorative washi tape">
-            {TAPE_OPTIONS.map((tape) => (
-              <button
-                key={tape.style}
-                className="tape-option"
-                type="button"
-                onClick={() => addTape(tape.style, tape.color)}
-                aria-label={`Add ${tape.label} washi tape`}
-                title={`Add ${tape.label}`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="tape-option-preview" src={getTapeSvg(tape.style, tape.color)} alt="" />
-                <span>{tape.label}</span>
-              </button>
-            ))}
-          </div>
-          <p className="sidebar-tip tape-tip">
-            <span>Stick down a little joy.</span>
-          </p>
         </aside>
 
         <section className="workspace" aria-label="Vision board workspace">
@@ -1206,6 +1186,26 @@ export default function CanvasStage() {
                 </>
               )}
 
+              {selectedElement.type === 'tape' && (
+                <>
+                  <label className="field-label" htmlFor="tape-opacity">TAPE OPACITY</label>
+                  <div className="size-control">
+                    <input
+                      id="tape-opacity"
+                      type="range"
+                      min="20"
+                      max="100"
+                      value={Math.round(selectedElement.opacity * 100)}
+                      onChange={(event) =>
+                        updateElement(selectedElement.id, { opacity: Number(event.target.value) / 100 })
+                      }
+                    />
+                    <span>{Math.round(selectedElement.opacity * 100)}%</span>
+                  </div>
+                  <p className="inspector-copy">Resize the tape sideways to repeat its pattern.</p>
+                </>
+              )}
+
               {selectedElement.type === 'image' && (
                 <p className="inspector-copy">Your photo is ready to move, resize, and rotate on the page.</p>
               )}
@@ -1275,6 +1275,24 @@ export default function CanvasStage() {
                 <span className="quick-add-emoji">✨</span>
                 <span><strong>A little sparkle</strong><small>Because your board needs magic</small></span>
               </button>
+              <div className="inspector-separator tape-separator" />
+              <div className="quick-add-title">WASHI TAPE</div>
+              <div className="tape-options" aria-label="Decorative washi tape">
+                {TAPE_OPTIONS.map((tape) => (
+                  <button
+                    key={tape.style}
+                    className="tape-option"
+                    type="button"
+                    onClick={() => addTape(tape.style, tape.color)}
+                    aria-label={`Add ${tape.label} washi tape`}
+                    title={`Add ${tape.label}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="tape-option-preview" src={getTapeSvg(tape.style, tape.color)} alt="" />
+                    <span>{tape.label}</span>
+                  </button>
+                ))}
+              </div>
               {elements.length > 0 && (
                 <button className="clear-button" type="button" onClick={clearCanvas}>
                   <Trash2 size={14} /> Clear the whole canvas
