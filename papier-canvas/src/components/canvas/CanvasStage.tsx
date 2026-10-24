@@ -887,11 +887,11 @@ export default function CanvasStage() {
           >
             <div className="mobile-experience-icon"><Monitor size={22} /></div>
             <p className="eyebrow">A NOTE ABOUT YOUR CANVAS</p>
-            <h2 id="mobile-experience-title">Best on a bigger screen</h2>
+            <h2 id="mobile-experience-title">Try desktop mode for the best experience</h2>
             <p>
-              Papier Canvas is designed for a desktop or laptop, where you have more room to
-              arrange and edit your board. You can continue on this device, but the experience
-              may feel a little cramped.
+              For more room to arrange and edit your board, switch your browser to
+              <strong> Desktop site</strong> in its menu, or open Papier Canvas on a computer.
+              You can still continue in mobile mode if you prefer.
             </p>
             <button
               className="mobile-experience-continue"
