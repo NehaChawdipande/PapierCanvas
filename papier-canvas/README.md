@@ -18,6 +18,14 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
+## Canvas features
+
+- Drag on an empty canvas area with **Select area** active to marquee-select multiple objects. Drag a selected object to move the selection together.
+- Drag the rotation handle above a selected object to rotate it. Images, notes, stickers, and date cards can also be rotated with the Konva transform handle.
+- Print-ready postcard presets include 4 × 6 in and 5 × 7 in, in portrait and landscape, rendered at 300 DPI.
+- Add a date card and use **Add to Google Calendar** in its settings to open a prefilled Google Calendar event. The event is not saved until confirmed in Google Calendar.
+- Emoji stickers use Twemoji SVG artwork from the jsDelivr CDN. The artwork is licensed under [CC BY 4.0](https://github.com/twitter/twemoji/blob/master/LICENSE-GRAPHICS); attribution is shown in the sticker sidebar. An internet connection is needed to load the artwork.
+
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
 ## Learn More

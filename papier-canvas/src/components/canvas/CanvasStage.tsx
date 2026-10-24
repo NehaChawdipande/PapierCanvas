@@ -3,10 +3,12 @@
 import {
   ArrowDownToLine,
   ArrowUpToLine,
+  CalendarDays,
   FileImage,
   ImagePlus,
   Lock,
   LockKeyholeOpen,
+  MousePointer2,
   Printer,
   RotateCw,
   Sparkles,
@@ -18,22 +20,102 @@ import {
 import Konva from 'konva';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import type { ChangeEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { Group, Image as KonvaImage, Layer, Rect, Stage, Text as KonvaText, Transformer } from 'react-konva';
+import type { ChangeEvent, FormEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { Group, Image as KonvaImage, Layer, Line as KonvaLine, Rect, Stage, Text as KonvaText, Transformer } from 'react-konva';
 import useImage from 'use-image';
 import { useCanvasStore } from '@/store/useCanvasStore';
 import {
   CANVAS_DIMENSIONS,
   CanvasElement,
+  CalendarElement,
   ElementTransform,
   NewCanvasElement,
   PresetDimension,
+  TapeStyle,
   TextCanvasElement,
 } from '@/types/canvas';
 
 const EMOJIS = ['✨', '💖', '🌷', '🦋', '🌙', '☀️', '🍓', '🍋', '🌈', '☁️', '🪩', '🧿', '🕯️', '📚', '🧸', '💌', '🌿', '⭐'];
-const STICKY_COLORS = ['#FFE7A3', '#FFD8D2', '#D9EBDD', '#DDE8FF', '#E9DDF7', '#FFF1C8'];
+const TWEMOJI_BASE_URL = 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg';
+const STICKY_COLORS = [
+  { color: '#FFE7A3', name: 'Butter yellow' },
+  { color: '#FFD8D2', name: 'Petal pink' },
+  { color: '#D9EBDD', name: 'Sage green' },
+  { color: '#DDE8FF', name: 'Powder blue' },
+  { color: '#E9DDF7', name: 'Lavender' },
+  { color: '#FFF1C8', name: 'Vanilla cream' },
+  { color: '#F5C6D6', name: 'Rose' },
+  { color: '#CDEBE7', name: 'Sea glass' },
+  { color: '#F7D7AE', name: 'Peach' },
+  { color: '#D8D0F0', name: 'Lilac' },
+  { color: '#E5E7B7', name: 'Pistachio' },
+  { color: '#F5F0E8', name: 'Warm paper' },
+];
+const TAPE_OPTIONS: { style: TapeStyle; label: string; color: string }[] = [
+  { style: 'daisy', label: 'Daisy garden', color: '#F7D98C' },
+  { style: 'dots', label: 'Berry dots', color: '#E99BB3' },
+  { style: 'stripes', label: 'Candy stripes', color: '#B5C6E8' },
+  { style: 'gingham', label: 'Picnic check', color: '#A9C9A4' },
+  { style: 'stars', label: 'Golden stars', color: '#D9B66F' },
+];
 const PAPER_COLOR = '#fffefa';
+
+function getTapeSvg(style: TapeStyle, color: string) {
+  const motifs: Record<TapeStyle, string> = {
+    daisy: `<g fill="#fff9e9"><circle cx="10" cy="5" r="3"/><circle cx="17" cy="12" r="3"/><circle cx="10" cy="19" r="3"/><circle cx="3" cy="12" r="3"/><circle cx="34" cy="5" r="3"/><circle cx="41" cy="12" r="3"/><circle cx="34" cy="19" r="3"/><circle cx="27" cy="12" r="3"/></g><g fill="#d9955c"><circle cx="10" cy="12" r="2.2"/><circle cx="34" cy="12" r="2.2"/></g>`,
+    dots: `<g fill="#fff8ef"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><circle cx="30" cy="6" r="2"/><circle cx="42" cy="18" r="2"/></g>`,
+    stripes: `<path d="M-8 0h7L-15 24h-7zm16 0h7L0 24h-7zm16 0h7L16 24h-7zm16 0h7L32 24h-7zm16 0h7L48 24h-7z" fill="#fff8ef" fill-opacity=".9"/>`,
+    gingham: `<path d="M0 0h12v12H0zm24 0h12v12H24zM12 12h12v12H12zm36 0h12v12H48z" fill="#fff8ef" fill-opacity=".65"/><path d="M0 8h48M8 0v24M32 0v24" stroke="#fff8ef" stroke-opacity=".72" stroke-width="3"/>`,
+    stars: `<path d="m8 3 2.2 5 5.3.4-4 3.5 1.2 5.1L8 14.2 3.3 17l1.2-5.1-4-3.5L5.8 8 8 3zm27 4 1.6 3.5 3.7.3-2.8 2.4.9 3.6-3.4-1.9-3.3 1.9.8-3.6-2.8-2.4 3.8-.3L35 7z" fill="#fff8ef"/>`,
+  };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24" viewBox="0 0 48 24"><defs><pattern id="t" width="48" height="24" patternUnits="userSpaceOnUse"><rect width="48" height="24" fill="${color}"/>${motifs[style]}</pattern></defs><rect width="48" height="24" fill="url(#t)"/></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+function getTwemojiUrl(emoji: string) {
+  const codePoints = Array.from(emoji)
+    .map((character) => character.codePointAt(0)?.toString(16))
+    .filter((codePoint) => codePoint && codePoint !== 'fe0f');
+  return `${TWEMOJI_BASE_URL}/${codePoints.join('-')}.svg`;
+}
+
+function googleCalendarUrl(event: Pick<CalendarElement, 'title' | 'startAt' | 'endAt' | 'details' | 'timeZone'>) {
+  const toGoogleDate = (value: string) => {
+    const date = new Date(value);
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: event.timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(date);
+    const part = (type: Intl.DateTimeFormatPartTypes) =>
+      parts.find((datePart) => datePart.type === type)?.value ?? '00';
+    return `${part('year')}${part('month')}${part('day')}T${part('hour')}${part('minute')}${part('second')}`;
+  };
+  const url = new URL('https://calendar.google.com/calendar/render');
+  url.searchParams.set('action', 'TEMPLATE');
+  url.searchParams.set('text', event.title);
+  url.searchParams.set('dates', `${toGoogleDate(event.startAt)}/${toGoogleDate(event.endAt)}`);
+  url.searchParams.set('details', event.details);
+  url.searchParams.set('ctz', event.timeZone);
+  return url.toString();
+}
+
+function toLocalDateTimeInput(date: Date) {
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function angleDifference(current: number, start: number) {
+  let difference = current - start;
+  if (difference > Math.PI) difference -= Math.PI * 2;
+  if (difference < -Math.PI) difference += Math.PI * 2;
+  return difference;
+}
 
 function isTextElement(element: CanvasElement): element is TextCanvasElement {
   return element.type === 'text' || element.type === 'note' || element.type === 'sticky';
@@ -42,80 +124,96 @@ function isTextElement(element: CanvasElement): element is TextCanvasElement {
 function EmojiSticker({
   element,
   selected,
+  selectedIds,
   scale,
   onSelect,
   onChange,
+  onMoveSelection,
 }: {
   element: Extract<CanvasElement, { type: 'sticker' }>;
   selected: boolean;
+  selectedIds: string[];
   scale: number;
   onSelect: () => void;
   onChange: (attrs: ElementTransform) => void;
+  onMoveSelection: (ids: string[], dx: number, dy: number) => void;
 }) {
   const stickerRef = useRef<HTMLDivElement>(null);
   const gestureRef = useRef<{
     pointerId: number;
-    mode: 'drag' | 'resize';
+    mode: 'drag' | 'resize' | 'rotate';
     startClientX: number;
     startClientY: number;
-    startX: number;
-    startY: number;
+    lastClientX: number;
+    lastClientY: number;
     startWidth: number;
     startHeight: number;
+    startRotation: number;
+    startAngle: number;
+    centerClientX: number;
+    centerClientY: number;
   } | null>(null);
 
-  const startGesture = (event: ReactPointerEvent<HTMLElement>, mode: 'drag' | 'resize') => {
+  const startGesture = (
+    event: ReactPointerEvent<HTMLElement>,
+    mode: 'drag' | 'resize' | 'rotate',
+  ) => {
     event.preventDefault();
     event.stopPropagation();
     onSelect();
     if (element.isLocked) return;
+    const bounds = stickerRef.current?.getBoundingClientRect();
+    const centerClientX = bounds ? bounds.left + bounds.width / 2 : event.clientX;
+    const centerClientY = bounds ? bounds.top + bounds.height / 2 : event.clientY;
     gestureRef.current = {
       pointerId: event.pointerId,
       mode,
       startClientX: event.clientX,
       startClientY: event.clientY,
-      startX: element.x,
-      startY: element.y,
+      lastClientX: event.clientX,
+      lastClientY: event.clientY,
       startWidth: element.width,
       startHeight: element.height,
+      startRotation: element.rotation,
+      startAngle: Math.atan2(event.clientY - centerClientY, event.clientX - centerClientX),
+      centerClientX,
+      centerClientY,
     };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    stickerRef.current?.setPointerCapture(event.pointerId);
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLElement>) => {
     const gesture = gestureRef.current;
-    const sticker = stickerRef.current;
-    if (!gesture || gesture.pointerId !== event.pointerId || !sticker) return;
-    const dx = (event.clientX - gesture.startClientX) / scale;
-    const dy = (event.clientY - gesture.startClientY) / scale;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
     if (gesture.mode === 'drag') {
-      sticker.style.left = `${(gesture.startX + dx) * scale}px`;
-      sticker.style.top = `${(gesture.startY + dy) * scale}px`;
+      const dx = (event.clientX - gesture.lastClientX) / scale;
+      const dy = (event.clientY - gesture.lastClientY) / scale;
+      if (selectedIds.length > 1 && selectedIds.includes(element.id)) {
+        onMoveSelection(selectedIds, dx, dy);
+      } else {
+        onChange({ x: element.x + dx, y: element.y + dy });
+      }
+      gesture.lastClientX = event.clientX;
+      gesture.lastClientY = event.clientY;
+    } else if (gesture.mode === 'resize') {
+      onChange({
+        width: Math.max(36, gesture.startWidth + (event.clientX - gesture.startClientX) / scale),
+        height: Math.max(36, gesture.startHeight + (event.clientY - gesture.startClientY) / scale),
+      });
     } else {
-      sticker.style.width = `${Math.max(36, gesture.startWidth + dx) * scale}px`;
-      sticker.style.height = `${Math.max(36, gesture.startHeight + dy) * scale}px`;
+      const angle = Math.atan2(
+        event.clientY - gesture.centerClientY,
+        event.clientX - gesture.centerClientX,
+      );
+      onChange({
+        rotation: gesture.startRotation + (angleDifference(angle, gesture.startAngle) * 180) / Math.PI,
+      });
     }
   };
 
   const finishGesture = (event: ReactPointerEvent<HTMLElement>) => {
     const gesture = gestureRef.current;
-    const sticker = stickerRef.current;
-    if (!gesture || gesture.pointerId !== event.pointerId || !sticker) return;
-    if (gesture.mode === 'drag') {
-      onChange({
-        x: gesture.startX + (event.clientX - gesture.startClientX) / scale,
-        y: gesture.startY + (event.clientY - gesture.startClientY) / scale,
-      });
-    } else {
-      onChange({
-        width: Math.max(36, gesture.startWidth + (event.clientX - gesture.startClientX) / scale),
-        height: Math.max(36, gesture.startHeight + (event.clientY - gesture.startClientY) / scale),
-      });
-    }
-    sticker.style.left = '';
-    sticker.style.top = '';
-    sticker.style.width = '';
-    sticker.style.height = '';
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
     gestureRef.current = null;
   };
 
@@ -145,7 +243,23 @@ function EmojiSticker({
         }
       }}
     >
-      <span>{element.emoji}</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        className="twemoji-sticker-image"
+        src={element.src}
+        alt=""
+        draggable={false}
+      />
+      {selected && !element.isLocked && (
+        <button
+          className="sticker-rotate-handle"
+          type="button"
+          aria-label="Rotate sticker"
+          onPointerDown={(event) => startGesture(event, 'rotate')}
+        >
+          <RotateCw size={11} />
+        </button>
+      )}
       {selected && !element.isLocked && (
         <button
           className="sticker-resize-handle"
@@ -161,15 +275,25 @@ function EmojiSticker({
 function CanvasItem({
   element,
   selected,
+  selectedIds,
   onSelect,
   onChange,
+  onMoveSelection,
 }: {
   element: CanvasElement;
   selected: boolean;
+  selectedIds: string[];
   onSelect: () => void;
   onChange: (attrs: ElementTransform) => void;
+  onMoveSelection: (ids: string[], dx: number, dy: number) => void;
 }) {
-  const [image] = useImage(element.type === 'image' ? element.src : '');
+  const imageSource =
+    element.type === 'image'
+      ? element.src
+      : element.type === 'tape'
+        ? getTapeSvg(element.tapeStyle, element.color)
+        : '';
+  const [image] = useImage(imageSource);
   const nodeRef = useRef<Konva.Node>(null);
   const transformerRef = useRef<Konva.Transformer>(null);
 
@@ -196,7 +320,13 @@ function CanvasItem({
   };
 
   const handleDragEnd = (event: Konva.KonvaEventObject<DragEvent>) => {
-    onChange({ x: event.target.x(), y: event.target.y() });
+    const dx = event.target.x() - element.x;
+    const dy = event.target.y() - element.y;
+    if (selectedIds.length > 1 && selectedIds.includes(element.id)) {
+      onMoveSelection(selectedIds, dx, dy);
+    } else {
+      onChange({ x: event.target.x(), y: event.target.y() });
+    }
   };
 
   return (
@@ -217,7 +347,78 @@ function CanvasItem({
           onTransformEnd={handleTransformEnd}
         />
       )}
-      {isTextElement(element) && element.type !== 'sticky' && (
+      {element.type === 'tape' && (
+        <KonvaImage
+          ref={(node) => { nodeRef.current = node; }}
+          image={image}
+          x={element.x}
+          y={element.y}
+          width={element.width}
+          height={element.height}
+          rotation={element.rotation}
+          draggable={!element.isLocked}
+          onClick={onSelect}
+          onTap={onSelect}
+          onDragEnd={handleDragEnd}
+          onTransformEnd={handleTransformEnd}
+        />
+      )}
+      {element.type === 'note' && (
+        <Group
+          ref={(node) => { nodeRef.current = node; }}
+          x={element.x}
+          y={element.y}
+          width={element.width}
+          height={element.height}
+          rotation={element.rotation}
+          draggable={!element.isLocked}
+          onClick={onSelect}
+          onTap={onSelect}
+          onDragEnd={handleDragEnd}
+          onTransformEnd={handleTransformEnd}
+        >
+          <Rect
+            width={element.width}
+            height={element.height}
+            fill="#fffdf8"
+            stroke="#e8e0d4"
+            strokeWidth={1}
+            cornerRadius={3}
+            shadowColor="#534b3d"
+            shadowBlur={8}
+            shadowOpacity={0.13}
+            shadowOffsetY={3}
+          />
+          {Array.from({ length: Math.floor((element.height - 30) / 25) }, (_, index) => (
+            <KonvaLine
+              key={index}
+              points={[12, 38 + index * 25, element.width - 10, 38 + index * 25]}
+              stroke="#dce5e8"
+              strokeWidth={1}
+              listening={false}
+            />
+          ))}
+          <KonvaLine
+            points={[31, 8, 31, element.height - 8]}
+            stroke="#e8b8ae"
+            strokeWidth={1}
+            listening={false}
+          />
+          <KonvaText
+            x={42}
+            y={12}
+            width={element.width - 54}
+            height={element.height - 24}
+            text={element.text}
+            fontSize={element.fontSize}
+            fontFamily={element.fontFamily}
+            fill={element.fill}
+            lineHeight={1.3}
+            wrap="word"
+          />
+        </Group>
+      )}
+      {element.type === 'text' && (
         <KonvaText
           ref={(node) => { nodeRef.current = node; }}
           x={element.x}
@@ -276,12 +477,83 @@ function CanvasItem({
           />
         </Group>
       )}
+      {element.type === 'calendar' && (
+        <Group
+          ref={(node) => { nodeRef.current = node; }}
+          x={element.x}
+          y={element.y}
+          width={element.width}
+          height={element.height}
+          rotation={element.rotation}
+          draggable={!element.isLocked}
+          onClick={onSelect}
+          onTap={onSelect}
+          onDragEnd={handleDragEnd}
+          onTransformEnd={handleTransformEnd}
+        >
+          <Rect
+            width={element.width}
+            height={element.height}
+            fill="#fffefa"
+            stroke="#e7d8cc"
+            strokeWidth={1}
+            cornerRadius={8}
+            shadowColor="#534b3d"
+            shadowBlur={9}
+            shadowOpacity={0.12}
+            shadowOffsetY={3}
+          />
+          <Rect width={element.width} height={32} fill="#f4e9e3" cornerRadius={[8, 8, 0, 0]} />
+          <KonvaText
+            x={14}
+            y={10}
+            width={element.width - 28}
+            text="DATE TO REMEMBER"
+            fontSize={9}
+            fontFamily="Arial, sans-serif"
+            fill="#9b6752"
+            letterSpacing={1}
+          />
+          <KonvaText
+            x={14}
+            y={48}
+            width={element.width - 28}
+            height={42}
+            text={element.title}
+            fontSize={18}
+            fontFamily="Georgia, serif"
+            fill="#403a34"
+            wrap="word"
+          />
+          <KonvaText
+            x={14}
+            y={98}
+            width={element.width - 28}
+            height={34}
+            text={new Intl.DateTimeFormat(undefined, {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+              timeZone: element.timeZone,
+            }).format(new Date(element.startAt))}
+            fontSize={11}
+            fontFamily="Arial, sans-serif"
+            fill="#8d8176"
+            wrap="word"
+          />
+        </Group>
+      )}
       {selected && (
         <Transformer
           ref={transformerRef}
           name="selection-transformer"
-          keepRatio={element.type === 'image'}
+          keepRatio={element.type === 'image' || element.type === 'tape'}
           rotateEnabled={!element.isLocked}
+          rotateAnchorOffset={36}
+          rotateLineVisible
+          anchorSize={10}
+          anchorStroke="#2787d8"
+          anchorFill="#fffefa"
+          anchorStrokeWidth={1.5}
           resizeEnabled={!element.isLocked}
           boundBoxFunc={(oldBox, newBox) =>
             newBox.width < 24 || newBox.height < 24 ? oldBox : newBox
@@ -319,11 +591,15 @@ export default function CanvasStage() {
   const preset = useCanvasStore((state) => state.preset);
   const elements = useCanvasStore((state) => state.elements);
   const selectedId = useCanvasStore((state) => state.selectedId);
+  const selectedIds = useCanvasStore((state) => state.selectedIds);
   const selectElement = useCanvasStore((state) => state.selectElement);
+  const selectElements = useCanvasStore((state) => state.selectElements);
   const addElement = useCanvasStore((state) => state.addElement);
   const updateElement = useCanvasStore((state) => state.updateElement);
   const updateTextElement = useCanvasStore((state) => state.updateTextElement);
   const deleteElement = useCanvasStore((state) => state.deleteElement);
+  const deleteElements = useCanvasStore((state) => state.deleteElements);
+  const moveElements = useCanvasStore((state) => state.moveElements);
   const clearCanvas = useCanvasStore((state) => state.clearCanvas);
   const bringToFront = useCanvasStore((state) => state.bringToFront);
   const sendToBack = useCanvasStore((state) => state.sendToBack);
@@ -331,8 +607,20 @@ export default function CanvasStage() {
   const canvasAreaRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
+  const marqueeStartRef = useRef<{ x: number; y: number } | null>(null);
   const [scale, setScale] = useState(1);
   const [notice, setNotice] = useState('');
+  const [selectionToolActive, setSelectionToolActive] = useState(true);
+  const [marquee, setMarquee] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+  const [calendarDialogOpen, setCalendarDialogOpen] = useState(false);
+  const [calendarTitle, setCalendarTitle] = useState('');
+  const [calendarStart, setCalendarStart] = useState(() => {
+    const date = new Date();
+    date.setDate(date.getDate() + 1);
+    date.setHours(9, 0, 0, 0);
+    return toLocalDateTimeInput(date);
+  });
+  const [calendarDetails, setCalendarDetails] = useState('');
 
   const selectedElement = elements.find((element) => element.id === selectedId);
   const sortedElements = [...elements].sort((a, b) => a.zIndex - b.zIndex);
@@ -360,26 +648,67 @@ export default function CanvasStage() {
       ) {
         return;
       }
-      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedId) {
+      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedIds.length > 0) {
         event.preventDefault();
-        deleteElement(selectedId);
+        if (selectedIds.length > 1) deleteElements(selectedIds);
+        else if (selectedId) deleteElement(selectedId);
       } else if (event.key === 'Escape') {
         selectElement(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [deleteElement, selectElement, selectedId]);
+  }, [deleteElement, deleteElements, selectElement, selectedId, selectedIds]);
 
   const handleStagePointerDown = (
     event: Konva.KonvaEventObject<MouseEvent | TouchEvent>,
   ) => {
-    if (
-      event.target === event.target.getStage() ||
-      event.target.name() === 'bg-paper'
-    ) {
+    const stage = event.target.getStage();
+    if (!stage || (event.target !== stage && event.target.name() !== 'bg-paper')) return;
+    const position = stage.getPointerPosition();
+    if (!position || !selectionToolActive) {
       selectElement(null);
+      return;
     }
+    marqueeStartRef.current = position;
+    setMarquee({ x: position.x, y: position.y, width: 0, height: 0 });
+  };
+
+  const handleStagePointerMove = (event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+    const start = marqueeStartRef.current;
+    const position = event.target.getStage()?.getPointerPosition();
+    if (!start || !position) return;
+    setMarquee({
+      x: Math.min(start.x, position.x),
+      y: Math.min(start.y, position.y),
+      width: Math.abs(position.x - start.x),
+      height: Math.abs(position.y - start.y),
+    });
+  };
+
+  const handleStagePointerUp = (event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+    const start = marqueeStartRef.current;
+    const position = event.target.getStage()?.getPointerPosition();
+    if (!start || !position) return;
+    marqueeStartRef.current = null;
+    setMarquee(null);
+    const x = Math.min(start.x, position.x);
+    const y = Math.min(start.y, position.y);
+    const width = Math.abs(position.x - start.x);
+    const height = Math.abs(position.y - start.y);
+    if (width < 5 && height < 5) {
+      selectElement(null);
+      return;
+    }
+    const selected = elements
+      .filter((element) =>
+        element.x <= x + width &&
+        element.x + element.width >= x &&
+        element.y <= y + height &&
+        element.y + element.height >= y,
+      )
+      .map((element) => element.id);
+    selectElements(selected);
   };
 
   const addText = (type: 'text' | 'note' | 'sticky') => {
@@ -391,7 +720,7 @@ export default function CanvasStage() {
         (dimension.width - 230) / 2 + stagger,
         (dimension.height - 170) / 2 + stagger,
         text,
-        type === 'sticky' ? STICKY_COLORS[elements.length % STICKY_COLORS.length] : '#51483d',
+        type === 'sticky' ? STICKY_COLORS[elements.length % STICKY_COLORS.length].color : '#51483d',
       ),
     );
   };
@@ -401,12 +730,61 @@ export default function CanvasStage() {
     addElement({
       type: 'sticker',
       emoji,
+      src: getTwemojiUrl(emoji),
       x: dimension.width / 2 - 38 + stagger,
       y: dimension.height / 2 - 38 + stagger,
       width: 76,
       height: 76,
       rotation: 0,
     });
+  };
+
+  const addTape = (style: TapeStyle, color: string) => {
+    const stagger = (elements.length % 5) * 14;
+    addElement({
+      type: 'tape',
+      tapeStyle: style,
+      color,
+      x: Math.max(0, dimension.width / 2 - 105 + stagger),
+      y: Math.max(0, dimension.height / 2 - 24 + stagger),
+      width: 210,
+      height: 48,
+      rotation: -4,
+    });
+  };
+
+  const handleCalendarSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const start = new Date(calendarStart);
+    if (!calendarTitle.trim() || Number.isNaN(start.getTime())) {
+      setNotice('Enter an event title and a valid date and time.');
+      return;
+    }
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    const stagger = (elements.length % 5) * 18;
+    addElement({
+      type: 'calendar',
+      title: calendarTitle.trim(),
+      startAt: start.toISOString(),
+      endAt: end.toISOString(),
+      details: calendarDetails.trim(),
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      x: (dimension.width - 270) / 2 + stagger,
+      y: (dimension.height - 150) / 2 + stagger,
+      width: 270,
+      height: 150,
+      rotation: 0,
+    });
+    setCalendarDialogOpen(false);
+    setCalendarTitle('');
+    setCalendarDetails('');
+  };
+
+  const addSelectedDateToCalendar = () => {
+    if (!selectedElement || selectedElement.type !== 'calendar') return;
+    const popup = window.open(googleCalendarUrl(selectedElement), '_blank');
+    if (!popup) setNotice('Allow pop-ups for this site to open Google Calendar.');
+    else popup.opener = null;
   };
 
   const handleImageUpload = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -472,6 +850,7 @@ export default function CanvasStage() {
     printBoard.style.position = 'relative';
     printBoard.style.width = `${dimension.width}px`;
     printBoard.style.height = `${dimension.height}px`;
+    const printStickerImages: HTMLImageElement[] = [];
     const image = printWindow.document.createElement('img');
     image.alt = 'Printable vision board';
     image.style.width = '100%';
@@ -481,42 +860,53 @@ export default function CanvasStage() {
     for (const sticker of sortedElements) {
       if (sticker.type !== 'sticker') continue;
       const stickerNode = printWindow.document.createElement('div');
-      stickerNode.textContent = sticker.emoji;
-      stickerNode.setAttribute('aria-label', `${sticker.emoji} sticker`);
       Object.assign(stickerNode.style, {
         position: 'absolute',
         left: `${sticker.x}px`,
         top: `${sticker.y}px`,
         width: `${sticker.width}px`,
         height: `${sticker.height}px`,
-        display: 'grid',
-        placeItems: 'center',
-        fontFamily: '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif',
-        fontSize: `${Math.min(sticker.width, sticker.height) * 0.78}px`,
-        lineHeight: '1',
         transform: `rotate(${sticker.rotation}deg)`,
         pointerEvents: 'none',
       });
+      const stickerImage = printWindow.document.createElement('img');
+      stickerImage.src = sticker.src;
+      stickerImage.alt = sticker.emoji;
+      Object.assign(stickerImage.style, {
+        width: '100%',
+        height: '100%',
+        objectFit: 'contain',
+      });
+      printStickerImages.push(stickerImage);
+      stickerNode.append(stickerImage);
       printBoard.append(stickerNode);
     }
-    image.onload = () => printWindow.requestAnimationFrame(() => printWindow.print());
+    image.onload = async () => {
+      await Promise.all(printStickerImages.map((stickerImage) => stickerImage.decode().catch(() => undefined)));
+      printWindow.requestAnimationFrame(() => printWindow.print());
+    };
     image.onerror = () => {
       printWindow.close();
       setNotice('Could not prepare the canvas for printing.');
     };
     const style = printWindow.document.createElement('style');
-    style.textContent = `@page { size: ${dimension.width}px ${dimension.height}px; margin: 0; } html, body { margin: 0; padding: 0; width: ${dimension.width}px; height: ${dimension.height}px; overflow: hidden; }`;
+    const pageWidth = dimension.printWidthIn ? `${dimension.printWidthIn}in` : `${dimension.width}px`;
+    const pageHeight = dimension.printHeightIn ? `${dimension.printHeightIn}in` : `${dimension.height}px`;
+    style.textContent = `@page { size: ${pageWidth} ${pageHeight}; margin: 0; } html, body { margin: 0; padding: 0; width: ${pageWidth}; height: ${pageHeight}; overflow: hidden; }`;
     printWindow.document.head.append(style);
     printWindow.document.body.replaceChildren(printBoard);
-    const selectionTransformer = stage.findOne('.selection-transformer');
+    const selectionTransformers = stage.find('.selection-transformer');
     try {
-      selectionTransformer?.hide();
-      image.src = stage.toDataURL({ pixelRatio: 3, mimeType: 'image/png' });
-      selectionTransformer?.show();
+      selectionTransformers.forEach((transformer) => transformer.hide());
+      image.src = stage.toDataURL({
+        pixelRatio: dimension.printWidthIn ? 1 : 3,
+        mimeType: 'image/png',
+      });
+      selectionTransformers.forEach((transformer) => transformer.show());
       stage.batchDraw();
       setNotice('');
     } catch {
-      selectionTransformer?.show();
+      selectionTransformers.forEach((transformer) => transformer.show());
       stage.batchDraw();
       printWindow.close();
       setNotice('Could not prepare the canvas for printing.');
@@ -559,6 +949,16 @@ export default function CanvasStage() {
       <div className="editor-body">
         <aside className="tool-sidebar" aria-label="Canvas tools">
           <div className="sidebar-heading">CREATE</div>
+          <button
+            className={`tool-button${selectionToolActive ? ' tool-active' : ''}`}
+            type="button"
+            onClick={() => setSelectionToolActive(true)}
+            aria-pressed={selectionToolActive}
+            title="Drag across the canvas to select multiple items"
+          >
+            <MousePointer2 size={18} />
+            <span>Select area</span>
+          </button>
           <button className="tool-button tool-primary" type="button" onClick={() => imageInputRef.current?.click()}>
             <ImagePlus size={18} />
             <span>Add a photo</span>
@@ -584,9 +984,13 @@ export default function CanvasStage() {
             <Type size={18} />
             <span>Add a quote</span>
           </button>
+          <button className="tool-button" type="button" onClick={() => setCalendarDialogOpen(true)}>
+            <CalendarDays size={18} />
+            <span>Add a date</span>
+          </button>
           <div className="sidebar-rule" />
           <div className="sidebar-heading">STICKERS</div>
-          <div className="emoji-grid" aria-label="Emoji stickers">
+          <div className="emoji-grid" aria-label="Twemoji stickers">
             {EMOJIS.map((emoji) => (
               <button
                 key={emoji}
@@ -596,14 +1000,44 @@ export default function CanvasStage() {
                 aria-label={`Add ${emoji} sticker`}
                 title={`Add ${emoji}`}
               >
-                {emoji}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="emoji-option-image" src={getTwemojiUrl(emoji)} alt="" />
               </button>
             ))}
           </div>
           <div className="sidebar-tip">
             <Sparkles size={15} />
-            <span>Little things, big dreams.</span>
+            <span>Twemoji artwork · CC BY 4.0</span>
           </div>
+          <a
+            className="sticker-attribution"
+            href="https://github.com/twitter/twemoji/blob/master/LICENSE-GRAPHICS"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Sticker artwork by Twemoji
+          </a>
+          <div className="sidebar-rule" />
+          <div className="sidebar-heading">WASHI TAPE</div>
+          <div className="tape-options" aria-label="Decorative washi tape">
+            {TAPE_OPTIONS.map((tape) => (
+              <button
+                key={tape.style}
+                className="tape-option"
+                type="button"
+                onClick={() => addTape(tape.style, tape.color)}
+                aria-label={`Add ${tape.label} washi tape`}
+                title={`Add ${tape.label}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="tape-option-preview" src={getTapeSvg(tape.style, tape.color)} alt="" />
+                <span>{tape.label}</span>
+              </button>
+            ))}
+          </div>
+          <p className="sidebar-tip tape-tip">
+            <span>Stick down a little joy.</span>
+          </p>
         </aside>
 
         <section className="workspace" aria-label="Vision board workspace">
@@ -618,7 +1052,7 @@ export default function CanvasStage() {
           </div>
           <div className="canvas-area" ref={canvasAreaRef}>
             <div
-              className="canvas-frame"
+              className={`canvas-frame${selectionToolActive ? ' selection-tool-active' : ''}`}
               style={{ width: dimension.width * scale, height: dimension.height * scale }}
             >
               <Stage
@@ -627,7 +1061,11 @@ export default function CanvasStage() {
                 height={dimension.height}
                 style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}
                 onMouseDown={handleStagePointerDown}
+                onMouseMove={handleStagePointerMove}
+                onMouseUp={handleStagePointerUp}
                 onTouchStart={handleStagePointerDown}
+                onTouchMove={handleStagePointerMove}
+                onTouchEnd={handleStagePointerUp}
               >
                 <Layer>
                   <Rect
@@ -644,11 +1082,27 @@ export default function CanvasStage() {
                     <CanvasItem
                       key={element.id}
                       element={element}
-                      selected={element.id === selectedId}
+                      selected={selectedIds.includes(element.id)}
+                      selectedIds={selectedIds}
                       onSelect={() => selectElement(element.id)}
                       onChange={(attrs) => updateElement(element.id, attrs)}
+                      onMoveSelection={moveElements}
                     />
                   ))}
+                  {marquee && (
+                    <Rect
+                      name="selection-marquee"
+                      x={marquee.x}
+                      y={marquee.y}
+                      width={marquee.width}
+                      height={marquee.height}
+                      fill="#78bafa30"
+                      stroke="#2787d8"
+                      strokeWidth={1}
+                      dash={[5, 4]}
+                      listening={false}
+                    />
+                  )}
                 </Layer>
               </Stage>
               <div
@@ -663,10 +1117,12 @@ export default function CanvasStage() {
                     <EmojiSticker
                       key={element.id}
                       element={element}
-                      selected={element.id === selectedId}
+                      selected={selectedIds.includes(element.id)}
+                      selectedIds={selectedIds}
                       scale={scale}
                       onSelect={() => selectElement(element.id)}
                       onChange={(attrs) => updateElement(element.id, attrs)}
+                      onMoveSelection={moveElements}
                     />
                   ) : null,
                 )}
@@ -700,7 +1156,7 @@ export default function CanvasStage() {
               <div className="inspector-heading">
                 <div>
                   <p className="eyebrow">SELECTED ITEM</p>
-                  <h2>{selectedElement.type === 'sticky' ? 'Sticky note' : selectedElement.type === 'sticker' ? 'Emoji sticker' : selectedElement.type === 'image' ? 'Photo' : selectedElement.type === 'note' ? 'Note' : 'Text'}</h2>
+                  <h2>{selectedIds.length > 1 ? `${selectedIds.length} items selected` : selectedElement.type === 'calendar' ? 'Date reminder' : selectedElement.type === 'sticky' ? 'Sticky note' : selectedElement.type === 'sticker' ? 'Emoji sticker' : selectedElement.type === 'image' ? 'Photo' : selectedElement.type === 'note' ? 'Note' : 'Text'}</h2>
                 </div>
                 <button className="icon-button" type="button" onClick={() => selectElement(null)} aria-label="Close settings">
                   <X size={17} />
@@ -735,13 +1191,14 @@ export default function CanvasStage() {
                       <div className="color-row">
                         {STICKY_COLORS.map((color) => (
                           <button
-                            key={color}
-                            className={`color-swatch${selectedText.fill === color ? ' active' : ''}`}
-                            style={{ backgroundColor: color }}
+                              key={color.color}
+                              className={`color-swatch${selectedText.fill === color.color ? ' active' : ''}`}
+                              style={{ backgroundColor: color.color }}
                             type="button"
-                            onClick={() => updateTextElement(selectedText.id, { fill: color })}
-                            aria-label={`Set sticky note color to ${color}`}
-                          />
+                              onClick={() => updateTextElement(selectedText.id, { fill: color.color })}
+                              aria-label={`Set sticky note color to ${color.name}`}
+                              aria-pressed={selectedText.fill === color.color}
+                            />
                         ))}
                       </div>
                     </>
@@ -754,6 +1211,21 @@ export default function CanvasStage() {
               )}
               {selectedElement.type === 'sticker' && (
                 <p className="inspector-copy">A little reminder to keep dreaming. Drag it anywhere on your board.</p>
+              )}
+              {selectedElement.type === 'calendar' && (
+                <>
+                  <p className="inspector-copy">
+                    {new Intl.DateTimeFormat(undefined, {
+                      dateStyle: 'full',
+                      timeStyle: 'short',
+                      timeZone: selectedElement.timeZone,
+                    }).format(new Date(selectedElement.startAt))}
+                    {selectedElement.details ? ` · ${selectedElement.details}` : ''}
+                  </p>
+                  <button className="calendar-link-button" type="button" onClick={addSelectedDateToCalendar}>
+                    <CalendarDays size={16} /> Add to Google Calendar
+                  </button>
+                </>
               )}
 
               <div className="inspector-rule" />
@@ -778,9 +1250,15 @@ export default function CanvasStage() {
                   <RotateCw size={16} /> Rotate 15°
                 </button>
               </div>
-              <button className="delete-button" type="button" onClick={() => deleteElement(selectedElement.id)}>
-                <Trash2 size={16} /> Delete item
-              </button>
+              {selectedIds.length > 1 ? (
+                <button className="delete-button" type="button" onClick={() => deleteElements(selectedIds)}>
+                  <Trash2 size={16} /> Delete selected items
+                </button>
+              ) : (
+                <button className="delete-button" type="button" onClick={() => deleteElement(selectedElement.id)}>
+                  <Trash2 size={16} /> Delete item
+                </button>
+              )}
             </>
           ) : (
             <div className="inspector-empty">
@@ -806,6 +1284,56 @@ export default function CanvasStage() {
           )}
         </aside>
       </div>
+      {calendarDialogOpen && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setCalendarDialogOpen(false);
+        }}>
+          <form className="calendar-modal" onSubmit={handleCalendarSubmit}>
+            <div className="calendar-modal-heading">
+              <div className="inspector-empty-icon"><CalendarDays size={20} /></div>
+              <button className="icon-button" type="button" onClick={() => setCalendarDialogOpen(false)} aria-label="Close date dialog">
+                <X size={17} />
+              </button>
+            </div>
+            <p className="eyebrow">MAKE A LITTLE PLAN</p>
+            <h2>Add a date to remember</h2>
+            <label className="field-label" htmlFor="calendar-title">EVENT</label>
+            <input
+              id="calendar-title"
+              className="calendar-input"
+              value={calendarTitle}
+              onChange={(event) => setCalendarTitle(event.target.value)}
+              placeholder="Coffee with a friend"
+              required
+              maxLength={120}
+            />
+            <label className="field-label" htmlFor="calendar-start">DATE & TIME</label>
+            <input
+              id="calendar-start"
+              className="calendar-input"
+              type="datetime-local"
+              value={calendarStart}
+              onChange={(event) => setCalendarStart(event.target.value)}
+              required
+            />
+            <label className="field-label" htmlFor="calendar-details">A NOTE (OPTIONAL)</label>
+            <textarea
+              id="calendar-details"
+              className="text-editor"
+              value={calendarDetails}
+              onChange={(event) => setCalendarDetails(event.target.value)}
+              placeholder="Add a reminder or a little context"
+              rows={3}
+              maxLength={500}
+            />
+            <div className="calendar-modal-actions">
+              <button className="calendar-cancel-button" type="button" onClick={() => setCalendarDialogOpen(false)}>Cancel</button>
+              <button className="print-button" type="submit"><CalendarDays size={15} /> Add date</button>
+            </div>
+            <p className="calendar-modal-footnote">You can add this reminder to Google Calendar from its canvas settings.</p>
+          </form>
+        </div>
+      )}
     </main>
   );
 }

@@ -211,6 +211,15 @@ button {
   color: #382f2a;
 }
 
+.tool-button.tool-active {
+  background: #f1ede8;
+  color: #59473d;
+}
+
+.tool-button.tool-active svg {
+  color: #a46f59;
+}
+
 .tool-button.tool-primary {
   min-height: 42px;
   margin-bottom: 5px;
@@ -275,6 +284,14 @@ button {
   background: #f4e9e3;
 }
 
+.emoji-option-image {
+  display: block;
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
 .sidebar-tip {
   display: flex;
   align-items: center;
@@ -286,6 +303,57 @@ button {
   font-family: Georgia, "Times New Roman", serif;
   font-size: 11px;
   font-style: italic;
+}
+
+.sticker-attribution {
+  margin: 5px 0 0 28px;
+  color: #aaa197;
+  font-size: 8px;
+  text-decoration: none;
+}
+
+.sticker-attribution:hover {
+  color: #8c6c5a;
+  text-decoration: underline;
+}
+
+.tape-options {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tape-option {
+  min-height: 33px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #746b62;
+  cursor: pointer;
+  text-align: left;
+  font-size: 9px;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.tape-option:hover {
+  border-color: #eee4d9;
+  background: #faf7f2;
+}
+
+.tape-option-preview {
+  width: 72px;
+  height: 18px;
+  border-radius: 2px;
+  object-fit: fill;
+  box-shadow: 0 1px 2px #473b2b20;
+}
+
+.tape-tip {
+  margin-top: 9px;
 }
 
 .workspace {
@@ -356,6 +424,10 @@ button {
   display: block;
 }
 
+.selection-tool-active .konvajs-content {
+  cursor: crosshair;
+}
+
 .emoji-sticker-layer {
   position: absolute;
   z-index: 2;
@@ -394,6 +466,36 @@ button {
   border: 2px solid #1592ff;
   background: #1592ff12;
   box-shadow: 0 0 0 1px #fff;
+}
+
+.twemoji-sticker-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.sticker-rotate-handle {
+  position: absolute;
+  top: -24px;
+  left: calc(50% - 9px);
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid white;
+  border-radius: 50%;
+  background: #2787d8;
+  color: white;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sticker-rotate-handle:active {
+  cursor: grabbing;
 }
 
 .sticker-resize-handle {
@@ -556,6 +658,7 @@ button {
 
 .color-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -732,6 +835,100 @@ button {
   color: #823f34;
 }
 
+.calendar-link-button {
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 5px 0 10px;
+  border: 1px solid #e8d6cb;
+  border-radius: 7px;
+  background: #f8eee8;
+  color: #865440;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.calendar-link-button:hover {
+  background: #f1e2d9;
+}
+
+.modal-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #29231f70;
+  backdrop-filter: blur(3px);
+}
+
+.calendar-modal {
+  width: min(100%, 420px);
+  padding: 25px;
+  border: 1px solid #eee7de;
+  border-radius: 13px;
+  background: #fffefa;
+  box-shadow: 0 20px 70px #241d1740;
+}
+
+.calendar-modal-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.calendar-modal h2 {
+  margin: 0 0 18px;
+  color: #443d37;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.calendar-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #ebe5dc;
+  border-radius: 6px;
+  background: #fdfbf8;
+  color: #504840;
+  font-size: 11px;
+  outline-color: #c9917d;
+}
+
+.calendar-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.calendar-cancel-button {
+  min-height: 35px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fffefa;
+  color: #766e66;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.calendar-modal-footnote {
+  margin: 13px 0 0;
+  color: #a09990;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
 button:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
@@ -826,7 +1023,8 @@ input:focus-visible {
 
   .sidebar-heading,
   .sidebar-rule,
-  .sidebar-tip {
+  .sidebar-tip,
+  .sticker-attribution {
     display: none;
   }
 
