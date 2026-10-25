@@ -1,11 +1,20 @@
 # Motivational player music credits
 
-These locally bundled MP3 files are by Kevin MacLeod and are offered under the
-Creative Commons Attribution 4.0 International license (CC BY 4.0).
+The playlist includes one original track and three tracks by Kevin MacLeod.
+
+## Original track
+
+- "Lofi Loop" — original background music created by the Papier Canvas
+  creator in BandLab. File: `Lofi%20Loop.mp3`.
+
+## Kevin MacLeod tracks
+
+These tracks are offered under the Creative Commons Attribution 4.0
+International license (CC BY 4.0).
 
 License: https://creativecommons.org/licenses/by/4.0/
 
-Attribution for each track:
+Attribution and source for each track:
 
 - "Dream Culture" Kevin MacLeod (incompetech.com)
   Source: https://incompetech.com/music/royalty-free/mp3-royaltyfree/Dream%20Culture.mp3

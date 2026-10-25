@@ -4,6 +4,7 @@ import { Disc3, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 const TRACKS = [
+  { title: 'Lofi Loop', src: '/music/Lofi%20Loop.mp3' },
   { title: 'Dream Culture', src: '/music/Dream%20Culture.mp3' },
   { title: 'Dreams Become Real', src: '/music/Dreams%20Become%20Real.mp3' },
   { title: 'Mesmerize', src: '/music/Mesmerize.mp3' },
@@ -80,15 +81,21 @@ export default function MotivationPlayer() {
       <Disc3 className={`motivation-player-record${isPlaying ? ' is-playing' : ''}`} size={19} />
       <div className="motivation-player-track">
         <span className="motivation-player-title" title={track.title}>{track.title}</span>
-        <div className="motivation-player-credit" aria-label="Kevin MacLeod, licensed under CC BY 4.0">
-          <a href="https://incompetech.com/music/royalty-free/faq.html" target="_blank" rel="noreferrer">
-            Kevin MacLeod
-          </a>
-          <span>·</span>
-          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
-            CC BY 4.0
-          </a>
-        </div>
+        {track.title === 'Lofi Loop' ? (
+          <div className="motivation-player-credit" aria-label="Original music created by me in BandLab">
+            Created by me · BandLab
+          </div>
+        ) : (
+          <div className="motivation-player-credit" aria-label="Kevin MacLeod, licensed under CC BY 4.0">
+            <a href="https://incompetech.com/music/royalty-free/faq.html" target="_blank" rel="noreferrer">
+              Kevin MacLeod
+            </a>
+            <span>·</span>
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              CC BY 4.0
+            </a>
+          </div>
+        )}
       </div>
       <div className="motivation-player-controls">
         <button type="button" onClick={() => skipTrack(-1)} aria-label="Previous track" title="Previous track">
@@ -124,14 +131,20 @@ export default function MotivationPlayer() {
               : 'Enjoy the music! You can pause or skip tracks here.'}
           </span>
           <span>
-            Music by{' '}
-            <a href="https://incompetech.com/music/royalty-free/faq.html" target="_blank" rel="noreferrer">
-              Kevin MacLeod (incompetech.com)
-            </a>
-            {' '}·{' '}
-            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
-              CC BY 4.0
-            </a>
+            {track.title === 'Lofi Loop' ? (
+              'Original music created by me in BandLab.'
+            ) : (
+              <>
+                Music by{' '}
+                <a href="https://incompetech.com/music/royalty-free/faq.html" target="_blank" rel="noreferrer">
+                  Kevin MacLeod (incompetech.com)
+                </a>
+                {' '}·{' '}
+                <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+                  CC BY 4.0
+                </a>
+              </>
+            )}
           </span>
         </div>
       )}
